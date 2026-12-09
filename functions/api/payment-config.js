@@ -1,4 +1,4 @@
-import { json, assertSameOrigin } from "../_shared/payments.js";
+import { json } from "../_shared/payments.js";
 export async function onRequestGet({ request, env }) {
  try {
   const host = new URL(request.url).hostname.toLowerCase();
