@@ -21,4 +21,4 @@ jobs:
         with:
           node-version: 22
       - name: Build Cloudflare Pages Functions
-        run: npm run build
+        run: npm test
