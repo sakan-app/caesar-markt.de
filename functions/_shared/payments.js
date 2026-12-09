@@ -68,12 +68,16 @@ function parseEmail(value) {
  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid buyer email address.");
  return email;
 }
-function encodeCart(cart) { return JSON.stringify(cart); }
+function encodeCart(cart) { return cart.map(({id,quantity}) => id + ":" + quantity).join(","); }
 function decodeCart(value) {
- let parsed;
- try { parsed = JSON.parse(String(value || "")); } catch { throw new Error("Payment record does not contain valid book metadata."); }
- if (!Array.isArray(parsed)) throw new Error("Payment record does not contain valid book metadata.");
- return normalizeCart({ items: parsed.map(x => ({ bookId: x.id, quantity: x.quantity })) });
+ const raw = String(value || "");
+ if (!raw || raw.length > 500) throw new Error("Payment record does not contain valid book metadata.");
+ const items = raw.split(",").map(part => {
+  const match = /^(\\d{1,2}):(\\d{1,2})$/.exec(part);
+  if (!match) throw new Error("Payment record does not contain valid book metadata.");
+  return { bookId: Number(match[1]), quantity: Number(match[2]) };
+ });
+ return normalizeCart({ items });
 }
 function money(cents) { return (cents / 100).toFixed(2); }
 async function paypalToken(env) {
