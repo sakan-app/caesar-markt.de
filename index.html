@@ -418,7 +418,7 @@ async function startCaesarPayment(){
    submit.disabled=true;submit.textContent='PayPal-Zahlung fortsetzen';
    await window.paypal.Buttons({
     createOrder:()=>data.orderId,
-    onApprove:()=>{const u=new URL(window.location.href);u.searchParams.set('caesar_payment','return');u.searchParams.set('order_id',data.orderId);u.searchParams.set('provider','paypal');window.location.assign(u.href)},
+    onApprove:async(approval)=>{const capture=await fetch(cfg.checkoutEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({parentEntity:cfg.parentEntity||'digital future',storeName:cfg.storeName||'caesar-markt.de',mode:cfg.mode,provider:'paypal',action:'capture',orderID:approval.orderID||data.orderId})});if(!capture.ok)throw new Error('PayPal-Capture konnte serverseitig nicht abgeschlossen werden.');const captured=await capture.json();if(captured?.status!=='COMPLETED')throw new Error('PayPal hat den Zahlungseingang noch nicht als abgeschlossen bestätigt.');const u=new URL(window.location.href);u.searchParams.set('caesar_payment','return');u.searchParams.set('order_id',data.orderId);u.searchParams.set('provider','paypal');window.location.assign(u.href)},
     onCancel:()=>cmCheckoutStatus('PayPal-Zahlung wurde abgebrochen. Es wurden keine PDFs freigegeben.','warning'),
     onError:err=>cmCheckoutStatus(err?.message||'PayPal konnte die Zahlung nicht abschließen.','error')
    }).render(host);
