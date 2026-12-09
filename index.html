@@ -552,7 +552,7 @@ async function verifyCaesarPaymentReturn(){
   for(const id of purchased){
    const li=document.createElement('li');const name=document.createElement('span');name.textContent=isDreamRestaurant(id)?dreamRestaurantI18n[deliveryLanguage].title:bookTitleFor(id);name.textContent+=' — ';li.append(name);
    if(id===0){
-    const freeLink=document.createElement('a');freeLink.href='/api/free-download?lang='+encodeURIComponent(deliveryLanguage);freeLink.download='mein-freundliches-pferd-und-giraffe-gratis-ausmalbuch.pdf';freeLink.textContent=t.freeDownload;li.append(freeLink);list.append(li);continue;
+    const freeLink=document.createElement('a');freeLink.href='/api/free-download?lang='+encodeURIComponent(deliveryLanguage);freeLink.download='mein-freundliches-pferd-und-giraffe-gratis-ausmalbuch.pdf';freeLink.textContent=t.freeDownload;freeLink.addEventListener('click',event=>{event.preventDefault();downloadPdfResponse(freeLink.href,freeLink.download)});li.append(freeLink);list.append(li);continue;
    }
    const query=new URLSearchParams({provider,book:String(id),check:'1'});if(isDreamRestaurant(id))query.set('lang',deliveryLanguage);
    query.set(provider==='stripe'?'session_id':'token',provider==='stripe'?sessionId:orderId);
@@ -598,7 +598,26 @@ function cmAftercareGuideHtml(){
  const l=labels[lang]||labels.de;
  return '<section class="cm-aftercare-box" aria-label="'+g[0]+'"><strong>'+g[1]+'</strong><p><strong>'+l[0]+':</strong> '+g[2]+'</p><p><strong>'+l[1]+':</strong> '+g[3]+'</p><p><strong>'+l[2]+':</strong> '+g[4]+'</p><p><strong>'+l[3]+':</strong> '+g[5]+'</p><p>'+l[4]+' <a href="mailto:info@digital-future.ai">info@digital-future.ai</a></p></section>';
 }
-function downloadFree(){const a=document.createElement('a');a.href='/api/free-download?lang='+encodeURIComponent(lang);a.download='mein-freundliches-pferd-und-giraffe-gratis-ausmalbuch.pdf';document.body.append(a);a.click();a.remove();showToast('Gratis-Starter-PDF wird heruntergeladen.');openModal('Dein kostenloses PDF','<p>Der Download des kostenlosen Starterbuchs wurde angefordert. Falls die Datei nicht verfügbar ist, wird ein verständlicher Hinweis angezeigt.</p>'+cmAftercareGuideHtml())}
+async function downloadPdfResponse(url,filename){
+ try{
+  const response=await fetch(url,{method:'GET',credentials:'same-origin',cache:'no-store'});
+  const contentType=(response.headers.get('content-type')||'').toLowerCase();
+  if(!response.ok||!contentType.includes('application/pdf')){
+   const payload=await response.json().catch(()=>({}));
+   const attempted=Array.isArray(payload.attemptedKeys)&&payload.attemptedKeys.length?' Erwartete R2-Objekte: '+payload.attemptedKeys.join(', ')+'.':'';
+   throw new Error((payload.error||payload.message||'Der PDF-Download ist derzeit nicht verfügbar.')+attempted);
+  }
+  const blob=await response.blob();
+  if(!blob.size)throw new Error('Die PDF-Datei ist leer. Bitte kontaktiere info@digital-future.ai.');
+  const objectUrl=URL.createObjectURL(blob);
+  const link=document.createElement('a');link.href=objectUrl;link.download=filename;document.body.append(link);link.click();link.remove();
+  window.setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
+  showToast('PDF-Download gestartet.');
+ }catch(error){
+  showToast(error&&error.message?error.message:'Download fehlgeschlagen. Bitte versuche es später erneut.');
+ }
+}
+function downloadFree(){downloadPdfResponse('/api/free-download?lang='+encodeURIComponent(lang),'mein-freundliches-pferd-und-giraffe-gratis-ausmalbuch.pdf')}
 
 function openNewsletter(){
  openModal('Newsletter abonnieren','<p>Erhalte Neuigkeiten und kreative Ideen von Caesar Markt.</p><form id="newsletterForm" novalidate><div class="form-group"><label for="newsletterEmail">E-Mail-Adresse</label><input id="newsletterEmail" type="email" maxlength="254" autocomplete="email" required placeholder="name@example.com"></div><div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"><label for="newsletterWebsite">Website</label><input id="newsletterWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div><label style="font-size:.82rem"><input type="checkbox" required> Ich stimme der Datenschutzerklärung zu.</label><p class="notice">Newsletter-Versand ist noch nicht mit einem E-Mail-Dienst verbunden. Dieses Formular speichert keine Daten.</p><button class="btn btn-primary" type="submit">Anmelden</button></form>');
