@@ -3,7 +3,7 @@ import { verifyProviderPayment } from "./verify-payment.js";
 
 export async function onRequestGet({ request, env }) {
  try {
-  await rateLimit(request, env, "download", 30, 60);
+  await rateLimit(request, env, "download", 120, 60);
   const url = new URL(request.url);
   const provider = String(url.searchParams.get("provider") || "").toLowerCase();
   const orderId = url.searchParams.get(provider === "stripe" ? "session_id" : "token");
