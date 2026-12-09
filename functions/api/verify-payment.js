@@ -1,4 +1,5 @@
-import { json, assertSameOrigin, readJson, decodeCart, priceCart, paypalToken, stripeRequest } from "../_shared/payments.js";
+import { json, assertSameOrigin, readJson, decodeCart, priceCart, paypalToken, stripeRequest, rateLimit } from "../_shared/payments.js";
+
 function paypalCartFromOrder(order) {
  const unit = order?.purchase_units?.[0];
  if (!unit || unit.custom_id?.startsWith("caesar-markt.de|digital future|") !== true) throw new Error("This PayPal order does not belong to caesar-markt.de.");
@@ -8,7 +9,7 @@ function paypalCartFromOrder(order) {
  if (!Array.isArray(items) || !items.length) throw new Error("PayPal order is missing its item details.");
  const counts = new Map();
  for (const item of items) {
-  const match = /^book-(\d{1,2})$/.exec(String(item.sku || ""));
+  const match = /^book-(\\d{1,2})$/.exec(String(item.sku || ""));
   if (!match) throw new Error("PayPal order contains an unknown book item.");
   const id = Number(match[1]), quantity = Number(item.quantity);
   if (!Number.isInteger(id)||id<1||id>29||!Number.isInteger(quantity)||quantity<1||quantity>10) throw new Error("PayPal order item details are invalid.");
@@ -20,51 +21,62 @@ function paypalCartFromOrder(order) {
  if (paidIds.length !== cart.filter(x=>x.id !== 0).length || paidIds.some(id=>!counts.has(id))) throw new Error("PayPal order metadata does not match the purchased items.");
  return cart;
 }
-export async function onRequestPost({ request, env }) {
- try {
-  assertSameOrigin(request);
-  const body = await readJson(request);
-  const provider = String(body.provider || "").toLowerCase();
-  if (provider === "stripe") {
-   const sessionId = String(body.sessionId || "").trim();
-   if (!/^cs_(test_|live_)?[A-Za-z0-9]+$/.test(sessionId)) return json({ error: "Invalid Stripe session ID." }, 400);
-   const session = await stripeRequest(env, "/v1/checkout/sessions/" + encodeURIComponent(sessionId));
-   if (session.mode !== "payment" || session.payment_status !== "paid" || session.status !== "complete") return json({ verified: false, error: "Stripe payment has not been completed." }, 402);
-   if (session.currency !== "eur" || session.metadata?.parent_entity !== "digital future" || session.metadata?.store !== "caesar-markt.de") return json({ error: "Stripe session does not match this storefront." }, 400);
-   const cart = decodeCart(session.metadata?.book_ids);
-   const pricing = priceCart(cart);
-   if (pricing.totalCents <= 0 || Number(session.amount_total) !== pricing.totalCents) return json({ error: "Stripe amount does not match the server-calculated order." }, 400);
-   const email = String(session.customer_details?.email || session.customer_email || "").trim();
-   if (!email || email.length > 254) return json({ error: "Stripe session has no valid buyer email." }, 400);
-   return json({ verified: true, bookIds: cart.map(x=>x.id), email });
-  }
-  if (provider === "paypal") {
-   const orderId = String(body.orderId || "").trim();
-   if (!/^[A-Z0-9-]{8,80}$/i.test(orderId)) return json({ error: "Invalid PayPal order ID." }, 400);
-   const { token, base } = await paypalToken(env);
+
+export async function verifyProviderPayment(env, provider, identifier, capturePaypal = false) {
+ if (provider === "stripe") {
+  const sessionId = String(identifier || "").trim();
+  if (!/^cs_(test_|live_)?[A-Za-z0-9]+$/.test(sessionId)) throw new Error("Invalid Stripe session ID.");
+  const session = await stripeRequest(env, "/v1/checkout/sessions/" + encodeURIComponent(sessionId));
+  if (session.mode !== "payment" || session.payment_status !== "paid" || session.status !== "complete") throw new Error("Stripe payment has not been completed.");
+  if (session.currency !== "eur" || session.metadata?.parent_entity !== "digital future" || session.metadata?.store !== "caesar-markt.de") throw new Error("Stripe session does not match this storefront.");
+  const cart = decodeCart(session.metadata?.book_ids);
+  const pricing = priceCart(cart);
+  if (pricing.totalCents <= 0 || Number(session.amount_total) !== pricing.totalCents) throw new Error("Stripe amount does not match the server-calculated order.");
+  const email = String(session.customer_details?.email || session.customer_email || "").trim();
+  if (!email || email.length > 254) throw new Error("Stripe session has no valid buyer email.");
+  return { verified: true, provider, orderId: sessionId, bookIds: cart.map(x=>x.id), email };
+ }
+ if (provider === "paypal") {
+  const orderId = String(identifier || "").trim();
+  if (!/^[A-Z0-9-]{8,80}$/i.test(orderId)) throw new Error("Invalid PayPal order ID.");
+  const { token, base } = await paypalToken(env);
+  let capture = {};
+  if (capturePaypal) {
    const captureResponse = await fetch(base + "/v2/checkout/orders/" + encodeURIComponent(orderId) + "/capture", {
     method: "POST",
     headers: { authorization: "Bearer " + token, "content-type": "application/json", prefer: "return=representation" },
     body: "{}"
    });
-   const capture = await captureResponse.json().catch(()=>({}));
-   const lookup = await fetch(base + "/v2/checkout/orders/" + encodeURIComponent(orderId), { headers: { authorization: "Bearer " + token } });
-   const lookedUpOrder = await lookup.json().catch(()=>({}));
-   const order = lookup.ok ? lookedUpOrder : capture;
-   if (order.status !== "COMPLETED") return json({ verified: false, error: "PayPal payment has not been completed." }, 402);
-   const cart = paypalCartFromOrder(order);
-   const pricing = priceCart(cart);
-   const unit = order.purchase_units[0];
-   const completedCapture = unit.payments?.captures?.find(x=>x.status==="COMPLETED");
-   if (!completedCapture) return json({ verified: false, error: "PayPal capture is not completed." }, 402);
-   const amount = completedCapture.amount;
-   if (amount?.currency_code !== "EUR" || Math.round(Number(amount.value) * 100) !== pricing.totalCents) return json({ error: "PayPal amount does not match the server-calculated order." }, 400);
-   const email = String(order.payment_source?.paypal?.email_address || capture.payment_source?.paypal?.email_address || order.payer?.email_address || capture.payer?.email_address || "").trim();
-   if (!email || email.length > 254) return json({ error: "PayPal order has no verified payer email." }, 400);
-   return json({ verified: true, bookIds: cart.map(x=>x.id), email });
+   capture = await captureResponse.json().catch(()=>({}));
   }
-  return json({ error: "Unsupported payment provider." }, 400);
+  const lookup = await fetch(base + "/v2/checkout/orders/" + encodeURIComponent(orderId), { headers: { authorization: "Bearer " + token } });
+  const lookedUpOrder = await lookup.json().catch(()=>({}));
+  const order = lookup.ok ? lookedUpOrder : capture;
+  if (order.status !== "COMPLETED") throw new Error("PayPal payment has not been completed.");
+  const cart = paypalCartFromOrder(order);
+  const pricing = priceCart(cart);
+  const unit = order.purchase_units[0];
+  const completedCapture = unit.payments?.captures?.find(x=>x.status==="COMPLETED");
+  if (!completedCapture) throw new Error("PayPal capture is not completed.");
+  const amount = completedCapture.amount;
+  if (amount?.currency_code !== "EUR" || Math.round(Number(amount.value) * 100) !== pricing.totalCents) throw new Error("PayPal amount does not match the server-calculated order.");
+  const email = String(order.payment_source?.paypal?.email_address || capture.payment_source?.paypal?.email_address || order.payer?.email_address || capture.payer?.email_address || "").trim();
+  return { verified: true, provider, orderId, bookIds: cart.map(x=>x.id), email };
+ }
+ throw new Error("Unsupported payment provider.");
+}
+
+export async function onRequestPost({ request, env }) {
+ try {
+  assertSameOrigin(request);
+  await rateLimit(request, env, "verify", 20, 60);
+  const body = await readJson(request);
+  const provider = String(body.provider || "").toLowerCase();
+  const result = await verifyProviderPayment(env, provider, provider === "stripe" ? body.sessionId : body.orderId, provider === "paypal");
+  return json(result);
  } catch (error) {
-  return json({ error: error.message || "Payment verification failed." }, 400);
+  const message = error.message || "Payment verification failed.";
+  const status = /Too many requests/.test(message) ? 429 : /not been completed|not completed/.test(message) ? 402 : /binding is required/.test(message) ? 503 : 400;
+  return json({ verified: false, error: message }, status);
  }
 }
