@@ -62,6 +62,8 @@
 .cm-drop-buy{background:var(--primary);color:#fff}
 .cm-drop-buy:hover{background:var(--primary-dark)}
 @media(max-width:600px){.categories-bar.cm-groups-bar{justify-content:flex-start;padding:10px 12px}.cm-group-dropdown{inset-inline-start:0}.cm-group-btn{font-size:.76rem;padding:7px 10px}.cm-drop-book-row{align-items:flex-start}.cm-drop-actions{flex-direction:column}}
+
+.cm-natural-sheet{background:#fff;border:1.5px solid #D9D4CA;border-radius:13px;padding:8px;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px;overflow:hidden}.cm-natural-sheet svg{display:block;width:100%;height:auto;min-height:110px}.cm-natural-caption{font-family:'Cairo',sans-serif;font-size:.72rem;font-weight:800;color:#5B6577;text-align:center}.cm-natural-preview-grid{align-items:stretch}.cm-natural-preview-grid .cm-natural-sheet{min-height:160px}
 </style>
 </head>
 <body>
@@ -147,7 +149,7 @@
 const categories=[
 ['all','Alle Bücher'],['Puppy & Park Tales','Puppy & Park Tales'],['Cozy Farm Friends','Cozy Farm Friends'],['Space & Star Heroes','Space & Star Heroes'],['Friendly Kittens','Friendly Kittens'],['Castle & Rainbow Dreams','Castle & Rainbow Dreams'],['Wild Animals & Ocean','Wild Animals & Ocean'],['Gentle Dinosaurs','Gentle Dinosaurs'],['Holidays & Birthdays','Holidays & Birthdays'],['First Letters & Numbers','First Letters & Numbers'],['Color by Numbers','Color by Numbers']];
 const books=[
-['Puppy & Park Tales','Welpen im Park','🐶','Fröhliche Welpen erleben einen bunten Tag im Park.','#2563EB'],
+['Puppy & Park Tales','Mein freundliches Pferd & Giraffe — Gratis-Ausmalbuch','🐴','Ein liebevolles Gratis-Ausmalbuch mit einem freundlichen Pferd und einer fröhlichen Giraffe. Entdecke Mähne, Flecken, Blumen und eine sonnige Wiese voller kleiner Naturdetails.','#0D9488'],
 ['Puppy & Park Tales','Freunde auf vier Pfoten','🐕','Niedliche Hunde und ihre besten Freunde.','#1D4ED8'],
 ['Puppy & Park Tales','Kleine Pfoten, große Träume','🦴','Spielerische Szenen rund um Hunde und Abenteuer.','#0F766E'],
 ['Cozy Farm Friends','Bauernhofspaß','🐷','Entdecke Tiere, Traktoren und das Landleben.','#B45309'],
@@ -275,11 +277,142 @@ function addToCart(i){cart[i]=(cart[i]||0)+1;renderCartCount();showToast('✓ '+
 function cartPricing(){let paid=0,free=0;Object.entries(cart).forEach(([i,q])=>{if(Number(i)===0)free+=q;else paid+=q});const bundles=Math.floor(paid/5),rest=paid%5;return{paid,free,bundles,rest,total:bundles*11.97+rest*3.99,savings:bundles*7.98}}
 function openModal(title,content){$('modalTitle').textContent=title;$('modalContent').innerHTML=content;$('modal').classList.add('open');$('closeModal').focus()}
 function closeModal(){$('modal').classList.remove('open')}
-function openPreview(i){const b=books[i];openModal(b[1],'<p class="muted">'+b[3]+'</p><div class="preview-pages-grid"><div class="sample-sheet"><span class="sample-outline">'+b[2]+'</span><span class="sample-label">01 · '+(lang==='de'?'Ausmalbild':'Coloring page')+'</span></div><div class="sample-sheet"><span class="sample-outline">✿</span><span class="sample-label">02 · '+(lang==='de'?'Muster':'Patterns')+'</span></div><div class="sample-sheet"><span class="sample-outline">☆</span><span class="sample-label">03 · '+(lang==='de'?'Kreativseite':'Creative page')+'</span></div></div><p class="muted">'+(lang==='de'?'Beispielansicht der Buchthemen. Die finalen PDF-Innenseiten werden nach Bereitstellung der Buchdateien eingebunden.':'Theme preview. Final PDF interior pages will be added when book files are supplied.')+'</p><button class="btn btn-primary" id="previewAction">'+(i===0?tr('free'):tr('add'))+'</button>');$('previewAction').addEventListener('click',()=>{closeModal();i===0?downloadFree():addToCart(i)})}
+function naturalPreviewSvg(index,variant){
+ const free=index===0;
+ const glyph=books[index][2];
+ const scene=variant===0
+ ? '<path d="M12 142 Q70 112 126 138 T288 134" fill="none"/><circle cx="250" cy="35" r="15"/><path d="M28 42 Q15 25 36 23 Q47 7 62 25 Q82 23 82 42Z"/>'
+ : '<path d="M12 144 Q75 118 140 139 T288 132" fill="none"/><path d="M224 24 Q240 8 255 24 Q274 18 281 36 Q272 49 245 43 Q224 51 214 38Z"/>';
+ if(free){
+  const horse='<g><path d="M28 108 Q22 77 57 70 Q91 61 115 83 Q128 97 113 116 Q85 130 48 120Z"/><path d="M91 82 Q104 55 115 42 Q129 30 143 42 Q151 53 140 65 Q127 71 119 89"/><path d="M119 43 Q112 25 124 22 L135 40 M137 41 Q145 22 154 30 L149 47"/><path d="M113 51 Q97 53 101 69 Q107 75 119 66 M123 42 Q133 35 140 45"/><path d="M113 91 Q104 77 99 72 M101 75 Q92 64 94 58 Q107 62 111 71"/><path d="M46 119 L43 157 L55 157 L62 120 M73 121 L73 157 L85 157 L88 121 M96 117 L99 157 L111 157 L109 111"/><path d="M28 100 Q13 90 18 73 Q29 82 36 84"/><circle cx="137" cy="48" r="2"/><path d="M145 58 Q150 62 155 57"/></g>';
+  const giraffe='<g><path d="M169 104 Q171 78 203 77 Q239 74 250 100 Q255 120 231 127 Q195 132 175 119Z"/><path d="M218 91 Q224 69 225 48 L228 29 Q231 18 244 22 Q257 26 252 39 L246 49 Q244 73 249 92"/><path d="M229 24 L224 12 M246 24 L253 12 M224 13 Q218 7 214 13 M253 13 Q260 7 264 13"/><path d="M227 33 Q215 26 211 37 M251 37 Q263 27 268 39"/><path d="M187 124 L185 157 L198 157 L201 127 M210 127 L211 157 L224 157 L223 126 M234 125 L240 157 L252 157 L247 117"/><circle cx="235" cy="31" r="2"/><path d="M245 42 Q250 46 255 42"/><path d="M185 96 Q193 84 200 95 Q202 104 190 108Z M211 111 Q220 99 227 110 Q228 119 215 121Z M229 62 Q237 54 242 64 Q241 72 231 72Z"/></g>';
+  return '<svg viewBox="0 0 300 180" role="img" aria-label="Pferd und Giraffe auf einer Blumenwiese" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#172033" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">'+scene+horse+giraffe+'<path d="M8 158 Q65 148 116 158 T210 157 T292 156"/><path d="M18 158 l-5 -12 m5 12 l7 -10 m236 10 l-4 -13 m4 13 l8 -9"/><g><path d="M37 158 v-13 m0 6 q-10 -10 -12 -2 q4 8 12 5 q7 -12 13 -5 q-3 9 -13 8"/><circle cx="37" cy="141" r="3"/></g><g><path d="M278 158 v-13 m0 6 q-10 -10 -12 -2 q4 8 12 5 q7 -12 13 -5 q-3 9 -13 8"/><circle cx="278" cy="141" r="3"/></g></g></svg>';
+ }
+ const animals='<g fill="none" stroke="#172033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 140 Q65 115 120 137 T288 132"/><circle cx="250" cy="34" r="14"/><path d="M28 42 Q17 23 38 24 Q49 7 63 25 Q82 23 84 42Z"/><path d="M55 108 Q50 75 83 66 Q115 58 134 81 Q146 101 124 117 Q88 131 55 108Z"/><path d="M111 83 Q124 49 142 44 Q158 39 165 55 Q165 69 149 76 L137 102"/><path d="M139 46 L133 28 L147 40 M153 46 L163 29 L165 50"/><path d="M71 113 L68 157 M91 117 L91 157 M117 112 L122 157"/><circle cx="151" cy="54" r="2"/><path d="M159 65 Q166 70 171 64"/><path d="M25 158 l-6 -12 m6 12 l8 -10 M275 158 l-4 -12 m4 12 l8 -10"/></g>';
+ return '<svg viewBox="0 0 300 180" role="img" aria-label="Natuerliche Ausmalbild-Szene '+(variant+1)+'" xmlns="http://www.w3.org/2000/svg">'+(free?naturalPreviewSvg(index,variant):'<g fill="none" stroke="#172033" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">'+animals+'</g>')+'</svg>';
+}
+function openPreview(i){
+ const b=books[i],isFree=i===0;
+ const labels=isFree?['Pferd & Giraffe auf der Wiese','Das freundliche Pferd','Die liebe Giraffe']:['Naturmotiv','Freunde in der Landschaft','Kleine Details zum Ausmalen'];
+ const sheets=labels.map((label,n)=>'<div class="cm-natural-sheet">'+naturalPreviewSvg(i,n)+'<span class="cm-natural-caption">'+label+'</span></div>').join('');
+ openModal(b[1],'<p class="muted">'+b[3]+'</p><div class="preview-pages-grid cm-natural-preview-grid">'+sheets+'</div><p class="muted">'+(lang==='de'?'Feine, klare Konturen und liebevolle Naturdetails laden zum kreativen Ausmalen ein.':'Clean outlines and gentle nature details invite creative coloring.')+'</p><button class="btn btn-primary" id="previewAction">'+(isFree?tr('free'):tr('add'))+'</button>');
+ $('previewAction').addEventListener('click',()=>{closeModal();isFree?downloadFree():addToCart(i)});
+}
 function openCart(){const entries=Object.entries(cart);let rows=entries.map(([idx,qty])=>'<div class="cart-item"><span>'+books[+idx][2]+' '+books[+idx][1]+' <small>× '+qty+'</small></span><strong>'+(+idx===0?tr('free'):money(3.99*qty))+'</strong><button class="btn btn-soft remove-item" data-index="'+idx+'" aria-label="Entfernen">−</button></div>').join('');const p=cartPricing();const summary='<div class="cart-summary"><div>Bezahlte Bücher: '+p.paid+' · Kostenlose Bücher: '+p.free+'</div><div>Bundle: '+p.bundles+' × 5 Bücher für 11,97 €</div><div class="promo-note">'+(p.bundles?'Du sparst '+money(p.savings)+' mit dem 5-für-3-Angebot.':'Füge 5 kostenpflichtige Bücher hinzu und zahle nur 11,97 €.')+'</div><hr><strong style="font-size:1.25rem">Gesamt: '+money(p.total)+'</strong></div>';openModal(tr('cart'),(rows||'<p class="muted">Dein Warenkorb ist noch leer.</p>')+summary+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-primary" id="checkoutBtn" '+(p.paid?'':'disabled')+'>Zur Kasse</button><button class="btn btn-soft" id="downloadFreeCart">Gratisbuch herunterladen</button></div>');document.querySelectorAll('.remove-item').forEach(btn=>btn.addEventListener('click',()=>{const i=btn.dataset.index;cart[i]=(cart[i]||0)-1;if(cart[i]<=0)delete cart[i];renderCartCount();openCart()}));$('checkoutBtn')?.addEventListener('click',openCheckout);$('downloadFreeCart').addEventListener('click',downloadFree)}
 function openCheckout(){const p=cartPricing();if(!p.paid){showToast('Bitte füge zuerst ein kostenpflichtiges Buch hinzu.');return}const methods=['PayPal','Stripe','Mastercard','Visa'];openModal('Sicher zur Kasse', '<p>Bestellübersicht: <strong>'+p.paid+' bezahlte Bücher</strong> · Gesamt <strong>'+money(p.total)+'</strong></p><div class="payment-methods">'+methods.map(m=>'<button class="pm-btn '+(selectedPayment===m?'selected':'')+'" data-method="'+m+'">'+m+'</button>').join('')+'</div><div class="notice"><strong>Zahlungsintegration noch nicht aktiviert.</strong><br>Für echte Zahlungen werden ein serverseitiger Checkout, Händlerkonten/API-Schlüssel und ein verifizierter Zahlungs-Webhook benötigt. Diese Demo löst keine Zahlung aus und gibt keine kostenpflichtigen PDFs frei.</div><div class="form-group"><label for="buyerEmail">E-Mail für die Bestellbestätigung</label><input id="buyerEmail" type="email" placeholder="name@example.com" autocomplete="email" required></div><button class="btn btn-primary" id="payBtn" disabled>Zahlung sicher starten (noch nicht verfügbar)</button>');document.querySelectorAll('[data-method]').forEach(btn=>btn.addEventListener('click',()=>{selectedPayment=btn.dataset.method;document.querySelectorAll('[data-method]').forEach(x=>x.classList.toggle('selected',x===btn))}))}
-function makePdf(title){const esc=s=>s.replace(/[^\x20-\x7E]/g,' ');const stream='BT /F1 22 Tf 72 740 Td ('+esc(title)+') Tj /F1 12 Tf 0 -32 Td (Caesar Markt - kostenlose Druckvorlage) Tj 0 -40 Td (Viel Spass beim Ausmalen!) Tj ET\n0.8 w 120 400 350 220 re S 150 430 m 295 600 l 440 430 l S 295 600 m 295 430 l S 180 400 m 180 340 l 410 400 m 410 340 l S';const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream'];let pdf='%PDF-1.4\n',offs=[0];objects.forEach((o,i)=>{offs.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});const xref=pdf.length;pdf+='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';for(let i=1;i<offs.length;i++)pdf+=String(offs[i]).padStart(10,'0')+' 00000 n \n';pdf+='trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';return new Blob([pdf],{type:'application/pdf'})}
-function downloadFree(){const blob=makePdf('Welpen im Park');const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='caesar-markt-welpen-im-park-gratis.pdf';document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);showToast('✓ Gratis-PDF wird heruntergeladen.')}
+function makePdf(title){
+ const esc=t=>String(t).replace(/\\\\/g,'\\\\\\\\').replace(/\\(/g,'\\\\(').replace(/\\)/g,'\\\\)').replace(/[^\\x20-\\x7E]/g,' ');
+ const line='0.075 0.09 0.12 RG 1.65 w 1 J 1 j ';
+ const circle=(x,y,r)=>`${x-r} ${y} m ${x-r} ${y+r*.5523} ${x-r*.5523} ${y+r} ${x} ${y+r} c ${x+r*.5523} ${y+r} ${x+r} ${y+r*.5523} ${x+r} ${y} c ${x+r} ${y-r*.5523} ${x+r*.5523} ${y-r} ${x} ${y-r} c ${x-r*.5523} ${y-r} ${x-r} ${y-r*.5523} ${x-r} ${y} c S`;
+ const flower=(x,y,r)=>[circle(x,y,r),circle(x,y+r*.95,r*.42),circle(x+r*.9,y+r*.25,r*.42),circle(x+r*.55,y-r*.75,r*.42),circle(x-r*.55,y-r*.75,r*.42),circle(x-r*.9,y+r*.25,r*.42),circle(x,y,r*.22),`${x} ${y-r} m ${x-2} ${y-28} l S`].join('\n');
+ const cloud=(x,y)=>` ${x} ${y} m ${x-22} ${y-4} ${x-18} ${y+19} ${x-2} ${y+17} c ${x+4} ${y+34} ${x+31} ${y+32} ${x+35} ${y+15} c ${x+55} ${y+18} ${x+60} ${y-7} ${x+42} ${y-10} c ${x+25} ${y-21} ${x+8} ${y-15} ${x} ${y} c S`;
+ const meadow=(withFlowers=true)=>[
+  '38 265 m 135 315 220 278 300 310 c 390 348 475 295 557 320 c S',
+  '38 245 m 557 245 l S',
+  cloud(105,690),cloud(405,710),circle(500,735,31),
+  '500 780 m 500 794 l S 500 676 m 500 690 l S 445 735 m 459 735 l S 541 735 m 555 735 l S 461 774 m 471 764 l S 529 706 m 539 696 l S 461 696 m 471 706 l S 529 764 m 539 774 l S',
+  '65 245 m 55 275 l 68 261 l 70 284 l 82 260 l S',
+  '520 245 m 510 278 l 523 263 l 526 286 l 538 260 l S',
+  withFlowers?flower(105,280,8):'',withFlowers?flower(480,285,9):''
+ ].join('\n');
+ const horse=(x,y,scale=1)=>{
+  const t=(v)=>v*scale;
+  const p=(a)=>a.map(v=>Number(v).toFixed(2)).join(' ');
+  return [
+   // body and shoulder
+   `${p([x+t(35),y+t(95)])} m ${p([x+t(18),y+t(140),x+t(48),y+t(190),x+t(112),y+t(190)])} c ${p([x+t(170),y+t(190),x+t(205),y+t(157),x+t(190),y+t(111)])} c ${p([x+t(178),y+t(69),x+t(73),y+t(56),x+t(35),y+t(95)])} c S`,
+   // neck and head
+   `${p([x+t(145),y+t(170)])} m ${p([x+t(170),y+t(210),x+t(180),y+t(250),x+t(205),y+t(270)])} c ${p([x+t(222),y+t(285),x+t(250),y+t(271),x+t(248),y+t(249)])} c ${p([x+t(246),y+t(230),x+t(225),y+t(222),x+t(214),y+t(207)])} c ${p([x+t(205),y+t(185),x+t(202),y+t(160),x+t(197),y+t(137)])} c S`,
+   // muzzle and ears
+   `${p([x+t(205),y+t(266)])} m ${p([x+t(194),y+t(287),x+t(204),y+t(304),x+t(221),y+t(298)])} c ${p([x+t(236),y+t(309),x+t(260),y+t(296),x+t(258),y+t(281)])} c S`,
+   `${p([x+t(211),y+t(296)])} m ${p([x+t(203),y+t(321),x+t(219),y+t(318),x+t(224),y+t(301)])} c S`,
+   `${p([x+t(239),y+t(300)])} m ${p([x+t(245),y+t(322),x+t(260),y+t(315),x+t(254),y+t(292)])} c S`,
+   // flowing mane and forelock
+   `${p([x+t(198),y+t(274)])} m ${p([x+t(181),y+t(260),x+t(188),y+t(241),x+t(174),y+t(229)])} c ${p([x+t(194),y+t(224),x+t(183),y+t(211),x+t(172),y+t(204)])} c ${p([x+t(194),y+t(198),x+t(185),y+t(185),x+t(177),y+t(178)])} c S`,
+   `${p([x+t(213),y+t(295)])} m ${p([x+t(226),y+t(309),x+t(240),y+t(306),x+t(244),y+t(295)])} c S`,
+   // legs with gentle joints and hooves
+   `${p([x+t(58),y+t(100)])} m ${p([x+t(54),y+t(62),x+t(52),y+t(28),x+t(48),y+t(5)])} c l ${p([x+t(68),y+t(4)])} l ${p([x+t(76),y+t(99)])} l S`,
+   `${p([x+t(96),y+t(89)])} m ${p([x+t(95),y+t(54),x+t(98),y+t(25),x+t(99),y+t(5)])} c l ${p([x+t(119),y+t(5)])} l ${p([x+t(119),y+t(98)])} l S`,
+   `${p([x+t(153),y+t(91)])} m ${p([x+t(155),y+t(55),x+t(157),y+t(26),x+t(158),y+t(5)])} c l ${p([x+t(178),y+t(5)])} l ${p([x+t(176),y+t(105)])} l S`,
+   // eyes, nostril, smile, details
+   circle(x+t(239),y+t(276),t(3.2)),
+   circle(x+t(250),y+t(287),t(1.7)),
+   `${p([x+t(235),y+t(258)])} m ${p([x+t(243),y+t(252),x+t(251),y+t(253),x+t(255),y+t(260)])} c S`,
+   `${p([x+t(83),y+t(157)])} m ${p([x+t(104),y+t(170),x+t(128),y+t(169),x+t(145),y+t(155)])} c S`,
+   `${p([x+t(42),y+t(113)])} m ${p([x+t(17),y+t(99),x+t(12),y+t(75),x+t(22),y+t(59)])} c ${p([x+t(28),y+t(81),x+t(37),y+t(87),x+t(45),y+t(90)])} c S`,
+   '0.55 w',
+   `${p([x+t(63),y+t(5)])} m ${p([x+t(61),y+t(17),x+t(63),y+t(24),x+t(68),y+t(31)])} c S`,
+   `${p([x+t(107),y+t(5)])} m ${p([x+t(106),y+t(18),x+t(108),y+t(24),x+t(112),y+t(30)])} c S`
+  ].join('\n');
+ };
+ const giraffe=(x,y,scale=1)=>{
+  const t=v=>v*scale,p=a=>a.map(v=>Number(v).toFixed(2)).join(' ');
+  return [
+   // body
+   `${p([x+t(25),y+t(80)])} m ${p([x+t(12),y+t(130),x+t(48),y+t(165),x+t(102),y+t(162)])} c ${p([x+t(153),y+t(160),x+t(177),y+t(125),x+t(159),y+t(82)])} c ${p([x+t(132),y+t(48),x+t(52),y+t(45),x+t(25),y+t(80)])} c S`,
+   // long graceful neck
+   `${p([x+t(125),y+t(144)])} m ${p([x+t(139),y+t(190),x+t(144),y+t(242),x+t(158),y+t(272)])} c ${p([x+t(168),y+t(293),x+t(198),y+t(292),x+t(204),y+t(270)])} c ${p([x+t(209),y+t(250),x+t(189),y+t(232),x+t(184),y+t(207)])} c ${p([x+t(179),y+t(183),x+t(177),y+t(155),x+t(174),y+t(133)])} c S`,
+   // head, ears, ossicones
+   `${p([x+t(155),y+t(277)])} m ${p([x+t(145),y+t(299),x+t(159),y+t(319),x+t(185),y+t(319)])} c ${p([x+t(212),y+t(319),x+t(226),y+t(298),x+t(215),y+t(280)])} c S`,
+   `${p([x+t(153),y+t(306)])} m ${p([x+t(132),y+t(319),x+t(128),y+t(306),x+t(147),y+t(297)])} c S`,
+   `${p([x+t(207),y+t(306)])} m ${p([x+t(227),y+t(319),x+t(232),y+t(305),x+t(216),y+t(296)])} c S`,
+   `${p([x+t(167),y+t(315)])} m l ${p([x+t(163),y+t(335)])} l ${p([x+t(174),y+t(334)])} l S`,
+   `${p([x+t(196),y+t(316)])} m l ${p([x+t(201),y+t(335)])} l ${p([x+t(209),y+t(329)])} l S`,
+   // legs
+   `${p([x+t(45),y+t(85)])} m ${p([x+t(43),y+t(53),x+t(41),y+t(25),x+t(39),y+t(4)])} c l ${p([x+t(58),y+t(4)])} l ${p([x+t(64),y+t(85)])} l S`,
+   `${p([x+t(82),y+t(80)])} m ${p([x+t(82),y+t(49),x+t(84),y+t(24),x+t(85),y+t(4)])} c l ${p([x+t(103),y+t(4)])} l ${p([x+t(105),y+t(85)])} l S`,
+   `${p([x+t(126),y+t(83)])} m ${p([x+t(128),y+t(51),x+t(130),y+t(25),x+t(132),y+t(4)])} c l ${p([x+t(149),y+t(4)])} l ${p([x+t(147),y+t(89)])} l S`,
+   // distinctive organic patches
+   circle(x+t(51),y+t(119),t(9)),circle(x+t(85),y+t(143),t(10)),circle(x+t(124),y+t(119),t(8)),
+   circle(x+t(158),y+t(185),t(7)),circle(x+t(168),y+t(220),t(7)),circle(x+t(180),y+t(260),t(6)),
+   // face
+   circle(x+t(180),y+t(300),t(3.2)),circle(x+t(205),y+t(300),t(3.2)),
+   `${p([x+t(181),y+t(284)])} m ${p([x+t(190),y+t(277),x+t(201),y+t(278),x+t(208),y+t(285)])} c S`,
+   `${p([x+t(185),y+t(282)])} m ${p([x+t(193),y+t(272),x+t(202),y+t(272),x+t(211),y+t(281)])} c S`,
+   '0.55 w',
+   `${p([x+t(165),y+t(4)])} m ${p([x+t(163),y+t(18),x+t(165),y+t(27),x+t(170),y+t(34)])} c S`
+  ].join('\n');
+ };
+ const page1=[
+  'BT /F1 22 Tf 56 800 Td (Mein freundliches Pferd & Giraffe) Tj ET',
+  'BT /F1 12 Tf 56 780 Td (Gratis-Ausmalbuch - Freunde auf der sonnigen Blumenwiese) Tj ET',
+  line,meadow(true),horse(58,300,.92),giraffe(325,292,.82),
+  'BT /F1 10 Tf 56 65 Td (Male Mähne, Flecken, Blumen und die ganze Natur in deinen Lieblingsfarben aus!) Tj ET'
+ ].join('\n');
+ const page2=[
+  'BT /F1 22 Tf 56 800 Td (Das freundliche Pferd) Tj ET',
+  'BT /F1 12 Tf 56 780 Td (Eine weiche Mähne, neugierige Augen und ein herzliches Laecheln.) Tj ET',
+  line,meadow(false),horse(130,300,1.35),
+  flower(95,300,12),flower(485,310,13),
+  'BT /F1 11 Tf 56 65 Td (Wie moechtest du Mähne, Schweif und Blumen gestalten?) Tj ET'
+ ].join('\n');
+ const page3=[
+  'BT /F1 22 Tf 56 800 Td (Die liebe Giraffe) Tj ET',
+  'BT /F1 12 Tf 56 780 Td (Lange Beine, kleine Hoernchen und viele schoene Flecken.) Tj ET',
+  line,meadow(true),giraffe(165,280,1.25),
+  flower(105,300,12),flower(480,300,13),
+  'BT /F1 11 Tf 56 65 Td (Gib jedem Fleck und jeder Blume eine eigene Farbe!) Tj ET'
+ ].join('\n');
+ const streams=[page1,page2,page3];
+ const objects=[];
+ objects.push('<< /Type /Catalog /Pages 2 0 R >>');
+ const pageIds=streams.map((_,i)=>3+i*2);
+ objects.push('<< /Type /Pages /Kids ['+pageIds.map(id=>id+' 0 R').join(' ')+'] /Count '+streams.length+' >>');
+ streams.forEach((content,i)=>{
+  const pageId=3+i*2,streamId=pageId+1;
+  objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+(3+streams.length*2)+' 0 R >> >> /Contents '+streamId+' 0 R >>');
+  objects.push('<< /Length '+content.length+' >>\\nstream\\n'+content+'\\nendstream');
+ });
+ objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+ let pdf='%PDF-1.4\\n',offsets=[0];
+ objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\\n'+obj+'\\nendobj\\n'});
+ const xref=pdf.length;pdf+='xref\\n0 '+(objects.length+1)+'\\n0000000000 65535 f \\n';
+ for(let i=1;i<offsets.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \\n';
+ pdf+='trailer\\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\\nstartxref\\n'+xref+'\\n%%EOF';
+ return new Blob([pdf],{type:'application/pdf'});
+}
+function downloadFree(){const blob=makePdf('Mein freundliches Pferd & Giraffe');const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mein-freundliches-pferd-und-giraffe-gratis-ausmalbuch.pdf';document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);showToast('✓ Gratis-Ausmalbuch mit Pferd & Giraffe wird heruntergeladen.')}
+
 function openNewsletter(){
  openModal('Newsletter abonnieren','<p>Erhalte Neuigkeiten und kreative Ideen von Caesar Markt.</p><form id="newsletterForm" novalidate><div class="form-group"><label for="newsletterEmail">E-Mail-Adresse</label><input id="newsletterEmail" type="email" maxlength="254" autocomplete="email" required placeholder="name@example.com"></div><div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"><label for="newsletterWebsite">Website</label><input id="newsletterWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div><label style="font-size:.82rem"><input type="checkbox" required> Ich stimme der Datenschutzerklärung zu.</label><p class="notice">Newsletter-Versand ist noch nicht mit einem E-Mail-Dienst verbunden. Dieses Formular speichert keine Daten.</p><button class="btn btn-primary" type="submit">Anmelden</button></form>');
  $('newsletterForm').addEventListener('submit',e=>{e.preventDefault();const email=$('newsletterEmail').value.trim();if($('newsletterWebsite').value||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){showToast('Bitte prüfe deine E-Mail-Adresse.');return}showToast('Newsletter-Anmeldung noch nicht verbunden.');closeModal()});
