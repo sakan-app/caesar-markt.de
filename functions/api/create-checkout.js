@@ -1,4 +1,4 @@
-import { BOOK_TITLES, json, assertSameOrigin, readJson, normalizeCart, priceCart, parseEmail, encodeCart, money, paypalToken, rateLimit } from "../_shared/payments.js";
+import { BOOK_TITLES, PREMIUM_IDS, json, assertSameOrigin, readJson, normalizeCart, priceCart, parseEmail, encodeCart, money, paypalToken, rateLimit } from "../_shared/payments.js";
 function formEncode(entries) {
  const form = new URLSearchParams();
  for (const [key, value] of entries) form.append(key, String(value));
@@ -17,6 +17,7 @@ export async function onRequestPost({ request, env }) {
   if (pricing.totalCents <= 0) return json({ error: "The selected order has no payable items." }, 400);
   const origin = new URL(request.url).origin;
   const cartMetadata = encodeCart(cart);
+  const language = ["de","ar","en","fr","es","it","tr","uk","ru","pl"].includes(String(body.language || "").toLowerCase()) ? String(body.language).toLowerCase() : "de";
   const requestKey = String(body.idempotencyKey || request.headers.get("Idempotency-Key") || "").trim();
   const stableInput = method + "|" + email.toLowerCase() + "|" + cartMetadata + "|" + Math.floor(Date.now() / 600000);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(requestKey || stableInput));
@@ -28,15 +29,15 @@ export async function onRequestPost({ request, env }) {
     sku: "book-" + id,
     quantity: String(quantity),
     category: "DIGITAL_GOODS",
-    unit_amount: { currency_code: "EUR", value: PREMIUM_IDS.has(id) ? "7.99" : "3.99" }
+    unit_amount: { currency_code: "EUR", value: id === 30 ? "8.99" : (PREMIUM_IDS.has(id) ? "7.99" : "3.99") }
    }));
-   const regularCents = pricing.standard * 399 + pricing.premium * 799;
+   const regularCents = pricing.standard * 399 + pricing.premium * 799 + pricing.storybook * 899;
    const breakdown = { item_total: { currency_code: "EUR", value: money(regularCents) } };
    if (pricing.standardCents < pricing.standard * 399) breakdown.discount = { currency_code: "EUR", value: money(pricing.standard * 399 - pricing.standardCents) };
    const payload = {
     intent: "CAPTURE",
     purchase_units: [{
-     custom_id: "caesar-markt.de|digital future|" + cart.map(x=>x.id).join(","),
+     custom_id: "caesar-markt.de|digital future|" + cart.map(x=>x.id).join(",") + "|" + language,
      description: "Digital coloring books from caesar-markt.de",
      amount: { currency_code: "EUR", value: money(pricing.totalCents), breakdown },
      items: itemLines
@@ -70,7 +71,8 @@ export async function onRequestPost({ request, env }) {
    ["cancel_url", origin + "/?caesar_payment=cancel"],
    ["metadata[parent_entity]", "digital future"],
    ["metadata[store]", "caesar-markt.de"],
-   ["metadata[book_ids]", cartMetadata]
+   ["metadata[book_ids]", cartMetadata],
+   ["metadata[language]", language]
   ];
   let lineIndex = 0;
   if (pricing.standardCents > 0) {
@@ -83,7 +85,13 @@ export async function onRequestPost({ request, env }) {
    );
   }
   for (const {id, quantity} of cart) {
-   if (id === 0 || !PREMIUM_IDS.has(id)) continue;
+   if (id === 0) continue;
+   if (id === 30) {
+    const idx = lineIndex++;
+    entries.push(["line_items["+idx+"][price_data][currency]","eur"],["line_items["+idx+"][price_data][unit_amount]",899],["line_items["+idx+"][price_data][product_data][name]",BOOK_TITLES[id]],["line_items["+idx+"][price_data][product_data][metadata][book_id]",id],["line_items["+idx+"][quantity]",quantity]);
+    continue;
+   }
+   if (!PREMIUM_IDS.has(id)) continue;
    const idx = lineIndex++;
    entries.push(
     ["line_items["+idx+"][price_data][currency]", "eur"],

@@ -4,7 +4,7 @@ function paypalCartFromOrder(order) {
  const unit = order?.purchase_units?.[0];
  if (!unit || unit.custom_id?.startsWith("caesar-markt.de|digital future|") !== true) throw new Error("This PayPal order does not belong to caesar-markt.de.");
  const rawIds = unit.custom_id.split("|")[2].split(",").filter(Boolean).map(Number);
- if (!rawIds.length || rawIds.some(id=>!Number.isInteger(id)||id<0||id>29)) throw new Error("PayPal order book metadata is invalid.");
+ if (!rawIds.length || rawIds.some(id=>!Number.isInteger(id)||id<0||id>30)) throw new Error("PayPal order book metadata is invalid.");
  const items = unit.items;
  if (!Array.isArray(items) || !items.length) throw new Error("PayPal order is missing its item details.");
  const counts = new Map();
@@ -34,7 +34,8 @@ export async function verifyProviderPayment(env, provider, identifier, capturePa
   if (pricing.totalCents <= 0 || Number(session.amount_total) !== pricing.totalCents) throw new Error("Stripe amount does not match the server-calculated order.");
   const email = String(session.customer_details?.email || session.customer_email || "").trim();
   if (!email || email.length > 254) throw new Error("Stripe session has no valid buyer email.");
-  return { verified: true, provider, orderId: sessionId, bookIds: cart.map(x=>x.id), email };
+  const language = ["de","ar","en","fr","es","it","tr","uk","ru","pl"].includes(String(session.metadata?.language || "").toLowerCase()) ? String(session.metadata.language).toLowerCase() : "de";
+  return { verified: true, provider, orderId: sessionId, bookIds: cart.map(x=>x.id), email, language };
  }
  if (provider === "paypal") {
   const orderId = String(identifier || "").trim();
@@ -61,7 +62,8 @@ export async function verifyProviderPayment(env, provider, identifier, capturePa
   const amount = completedCapture.amount;
   if (amount?.currency_code !== "EUR" || Math.round(Number(amount.value) * 100) !== pricing.totalCents) throw new Error("PayPal amount does not match the server-calculated order.");
   const email = String(order.payment_source?.paypal?.email_address || capture.payment_source?.paypal?.email_address || order.payer?.email_address || capture.payer?.email_address || "").trim();
-  return { verified: true, provider, orderId, bookIds: cart.map(x=>x.id), email };
+  const language = ["de","ar","en","fr","es","it","tr","uk","ru","pl"].includes(String(unit.custom_id.split("|")[3] || "").toLowerCase()) ? String(unit.custom_id.split("|")[3]).toLowerCase() : "de";
+  return { verified: true, provider, orderId, bookIds: cart.map(x=>x.id), email, language };
  }
  throw new Error("Unsupported payment provider.");
 }

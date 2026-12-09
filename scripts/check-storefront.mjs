@@ -11,11 +11,11 @@ const descriptions = JSON.parse(match[1]);
 const locales = ["de", "ar", "en", "fr", "es", "it", "tr", "uk", "ru", "pl"];
 for (const locale of locales) {
   const data = descriptions[locale];
-  if (!data || !data.free || !Array.isArray(data.items) || data.items.length !== 29) {
-    throw new Error("Locale " + locale + " must include 1 free and 29 paid book descriptions");
+  if (!data || !data.free || !Array.isArray(data.items) || data.items.length !== 30) {
+    throw new Error("Locale " + locale + " must include 1 free and 30 paid book descriptions");
   }
   if (data.items.some(value => typeof value !== "string" || !value.trim())) {
     throw new Error("Locale " + locale + " contains an empty book description");
   }
 }
-console.log("Storefront JavaScript syntax and 300 localized book descriptions OK");
+console.log("Storefront JavaScript syntax and 310 localized book descriptions OK");

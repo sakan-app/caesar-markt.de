@@ -9,7 +9,7 @@ const BOOK_TITLES = [
  "Das Geheimnis der Dino-Eier","Die grüne Dinosaurierinsel","Ein bunter Geburtstag",
  "Zauberhafte Feiertage","Die große Kinderparty","Die Reise durchs Alphabet",
  "Zahlen spielerisch entdecken","Formen und Farben entdecken","Zauberhafte Zahlenbilder",
- "Tiere nach Zahlen","Fantasiewelten nach Zahlen"
+ "Tiere nach Zahlen","Fantasiewelten nach Zahlen", "رستوران الأحلام — Dream Restaurant"
 ];
 const PREMIUM_IDS = new Set([3,6,9,12,15,18,21,27]);
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
@@ -36,7 +36,7 @@ async function readJson(request) {
 function normalizeCart(body) {
  let input = body?.items;
  if (!Array.isArray(input) && Array.isArray(body?.bookIds)) input = body.bookIds.map(bookId => ({ bookId, quantity: 1 }));
- if (!Array.isArray(input) || input.length < 1 || input.length > 30) throw new Error("Select between 1 and 30 book titles.");
+ if (!Array.isArray(input) || input.length < 1 || input.length > 31) throw new Error("Select between 1 and 30 book titles.");
  const counts = new Map();
  for (const item of input) {
   const id = Number(item?.bookId ?? item?.bookIndex);
@@ -51,9 +51,10 @@ function normalizeCart(body) {
  return cart;
 }
 function priceCart(cart) {
- let free = 0, standard = 0, premium = 0;
+ let free = 0, standard = 0, premium = 0, storybook = 0;
  for (const {id, quantity} of cart) {
   if (id === 0) free += quantity;
+  else if (id === 30) storybook += quantity;
   else if (PREMIUM_IDS.has(id)) premium += quantity;
   else standard += quantity;
  }
@@ -61,7 +62,8 @@ function priceCart(cart) {
  const remainder = standard % 5;
  const standardCents = bundles * 1197 + remainder * 399;
  const premiumCents = premium * 799;
- return { free, standard, premium, bundles, standardCents, premiumCents, totalCents: standardCents + premiumCents };
+ const storybookCents = storybook * 899;
+ return { free, standard, premium, storybook, bundles, standardCents, premiumCents, storybookCents, totalCents: standardCents + premiumCents + storybookCents };
 }
 function parseEmail(value) {
  const email = String(value || "").trim();
