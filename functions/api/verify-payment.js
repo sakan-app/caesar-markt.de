@@ -1,0 +1,68 @@
+import { json, assertSameOrigin, readJson, decodeCart, priceCart, paypalToken, stripeRequest, money } from "../_shared/payments.js";
+function paypalCartFromOrder(order) {
+ const unit = order?.purchase_units?.[0];
+ if (!unit || unit.custom_id?.startsWith("caesar-markt.de|digital future|") !== true) throw new Error("This PayPal order does not belong to caesar-markt.de.");
+ const rawIds = unit.custom_id.split("|")[2].split(",").filter(Boolean).map(Number);
+ if (!rawIds.length || rawIds.some(id=>!Number.isInteger(id)||id<0||id>29)) throw new Error("PayPal order book metadata is invalid.");
+ const items = unit.items;
+ if (!Array.isArray(items) || !items.length) throw new Error("PayPal order is missing its item details.");
+ const counts = new Map();
+ for (const item of items) {
+  const match = /^book-(\d{1,2})$/.exec(String(item.sku || ""));
+  if (!match) throw new Error("PayPal order contains an unknown book item.");
+  const id = Number(match[1]), quantity = Number(item.quantity);
+  if (!Number.isInteger(id)||id<1||id>29||!Number.isInteger(quantity)||quantity<1||quantity>10) throw new Error("PayPal order item details are invalid.");
+  counts.set(id,(counts.get(id)||0)+quantity);
+ }
+ const cart = [...counts.entries()].sort((a,b)=>a[0]-b[0]).map(([id,quantity])=>({id,quantity}));
+ if (rawIds.length !== cart.length || rawIds.some(id=>!counts.has(id))) throw new Error("PayPal order metadata does not match the purchased items.");
+ return cart;
+}
+export async function onRequestPost({ request, env }) {
+ try {
+  assertSameOrigin(request);
+  const body = await readJson(request);
+  const provider = String(body.provider || "").toLowerCase();
+  if (provider === "stripe") {
+   const sessionId = String(body.sessionId || "").trim();
+   if (!/^cs_(test_|live_)?[A-Za-z0-9]+$/.test(sessionId)) return json({ error: "Invalid Stripe session ID." }, 400);
+   const session = await stripeRequest(env, "/v1/checkout/sessions/" + encodeURIComponent(sessionId));
+   if (session.mode !== "payment" || session.payment_status !== "paid" || session.status !== "complete") return json({ verified: false, error: "Stripe payment has not been completed." }, 402);
+   if (session.currency !== "eur" || session.metadata?.parent_entity !== "digital future" || session.metadata?.store !== "caesar-markt.de") return json({ error: "Stripe session does not match this storefront." }, 400);
+   const cart = decodeCart(session.metadata?.book_ids);
+   const pricing = priceCart(cart);
+   if (pricing.totalCents <= 0 || Number(session.amount_total) !== pricing.totalCents) return json({ error: "Stripe amount does not match the server-calculated order." }, 400);
+   const email = String(session.customer_details?.email || session.customer_email || "").trim();
+   if (!email || email.length > 254) return json({ error: "Stripe session has no valid buyer email." }, 400);
+   return json({ verified: true, bookIds: cart.map(x=>x.id), email });
+  }
+  if (provider === "paypal") {
+   const orderId = String(body.orderId || "").trim();
+   if (!/^[A-Z0-9-]{8,80}$/i.test(orderId)) return json({ error: "Invalid PayPal order ID." }, 400);
+   const { token, base } = await paypalToken(env);
+   const captureResponse = await fetch(base + "/v2/checkout/orders/" + encodeURIComponent(orderId) + "/capture", {
+    method: "POST",
+    headers: { authorization: "Bearer " + token, "content-type": "application/json", prefer: "return=representation" },
+    body: "{}"
+   });
+   const capture = await captureResponse.json().catch(()=>({}));
+   let order = capture;
+   if (!captureResponse.ok || capture.status !== "COMPLETED") {
+    const lookup = await fetch(base + "/v2/checkout/orders/" + encodeURIComponent(orderId), { headers: { authorization: "Bearer " + token } });
+    order = await lookup.json().catch(()=>({}));
+   }
+   if (order.status !== "COMPLETED") return json({ verified: false, error: "PayPal payment has not been completed." }, 402);
+   const cart = paypalCartFromOrder(order);
+   const pricing = priceCart(cart);
+   const unit = order.purchase_units[0];
+   const amount = unit.payments?.captures?.find(x=>x.status==="COMPLETED")?.amount || unit.amount;
+   if (amount?.currency_code !== "EUR" || Math.round(Number(amount.value) * 100) !== pricing.totalCents) return json({ error: "PayPal amount does not match the server-calculated order." }, 400);
+   const email = String(order.payer?.email_address || capture.payer?.email_address || "").trim();
+   if (!email || email.length > 254) return json({ error: "PayPal order has no verified payer email." }, 400);
+   return json({ verified: true, bookIds: cart.map(x=>x.id), email });
+  }
+  return json({ error: "Unsupported payment provider." }, 400);
+ } catch (error) {
+  return json({ error: error.message || "Payment verification failed." }, 400);
+ }
+}
