@@ -73,7 +73,7 @@ function decodeCart(value) {
  const raw = String(value || "");
  if (!raw || raw.length > 500) throw new Error("Payment record does not contain valid book metadata.");
  const items = raw.split(",").map(part => {
-  const match = /^(\\d{1,2}):(\\d{1,2})$/.exec(part);
+  const match = /^(\d{1,2}):(\d{1,2})$/.exec(part);
   if (!match) throw new Error("Payment record does not contain valid book metadata.");
   return { bookId: Number(match[1]), quantity: Number(match[2]) };
  });
