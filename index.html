@@ -38,6 +38,9 @@
 .cm-legal-body a{color:#1D4ED8}
 @media(max-width:980px){.cm-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.cm-footer{padding:36px 18px 22px}.cm-footer-grid{grid-template-columns:1fr;gap:24px}.cm-legal-dialog{padding:19px}}
+/* RTL and resilient small-screen layout */
+html[dir="rtl"] body{text-align:right}html[dir="rtl"] .nav-controls,html[dir="rtl"] .slider-controls,html[dir="rtl"] .book-actions{direction:rtl}html[dir="rtl"] .cm-group-dropdown{inset-inline-start:auto;inset-inline-end:0}html[dir="rtl"] .cm-drop-book-row{flex-direction:row-reverse}html[dir="rtl"] .cm-legal-head{flex-direction:row-reverse}html[dir="rtl"] .cm-legal-body{direction:rtl;text-align:right}html[dir="rtl"] .cm-footer-grid,html[dir="rtl"] .cm-footer-bottom{direction:rtl}html[dir="rtl"] input,html[dir="rtl"] select,html[dir="rtl"] textarea{text-align:right}
+@media(max-width:560px){.cm-group-dropdown{position:fixed;inset-inline:14px;top:auto;width:auto;max-height:65vh}.cm-drop-book-row{align-items:flex-start;flex-wrap:wrap}.cm-drop-actions{flex-wrap:wrap}.cm-drop-action{min-height:36px}}
 
 
 .cm-mail-box{background:#FBF8F1;border:1px solid #E6DFD1;border-radius:12px;padding:12px 14px;margin:10px 0;color:#1F2937}
@@ -236,7 +239,7 @@ let activeCategory='all',slideIndex=0,cart={},lang='de',selectedPayment='PayPal'
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat(lang==='de'?'de-DE':'en-IE',{style:'currency',currency:'EUR'}).format(n);
 function tr(k){return (translations[lang]||translations.de)[k]||translations.de[k]||k}
-function setLanguage(v){lang=v;document.documentElement.lang=v;document.documentElement.dir=v==='ar'?'rtl':'ltr';if(typeof setCmFooterLanguage==='function')setCmFooterLanguage(v);document.querySelectorAll('[data-i18n]').forEach(el=>{const key=el.dataset.i18n;if(translations[v]?.[key])el.textContent=translations[v][key]});$('search').placeholder=tr('search');renderCategories();renderBooks();renderCartCount();showSlide(slideIndex)}
+function setLanguage(v){lang=Object.prototype.hasOwnProperty.call(translations,v)?v:'de';document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';const selector=$('language');if(selector)selector.value=lang;if(typeof setCmFooterLanguage==='function')setCmFooterLanguage(lang);document.querySelectorAll('[data-i18n]').forEach(el=>{const key=el.dataset.i18n;if(translations[lang]?.[key])el.textContent=translations[lang][key]});const search=$('search');if(search){search.placeholder=tr('search');search.setAttribute('aria-label',tr('search'))}renderCategories();renderBooks();renderCartCount();showSlide(slideIndex)}
 let openBookGroupIndex=null;
 function closeBookGroups(){
  openBookGroupIndex=null;
@@ -615,10 +618,11 @@ function openCmLegal(type){
  overlay.innerHTML='<section class="cm-legal-dialog" role="dialog" aria-modal="true" aria-labelledby="cmLegalTitle"><div class="cm-legal-head"><h2 id="cmLegalTitle"></h2><button class="cm-legal-close" type="button" aria-label="Close dialog">×</button></div><div class="cm-legal-body"></div></section>';
  overlay.querySelector('#cmLegalTitle').textContent=doc.title;
  overlay.querySelector('.cm-legal-body').innerHTML=doc.html;
- const close=()=>overlay.remove();
+ const onKeydown=e=>{if(e.key==='Escape')close()};
+ const close=()=>{overlay.remove();document.removeEventListener('keydown',onKeydown)};
  overlay.querySelector('.cm-legal-close').addEventListener('click',close);
  overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
- document.addEventListener('keydown',function esc(e){if(e.key==='Escape'&&document.getElementById('cmLegalOverlay')){close();document.removeEventListener('keydown',esc)}});
+ document.addEventListener('keydown',onKeydown);
  document.body.appendChild(overlay);overlay.querySelector('.cm-legal-close').focus();
 }
 document.querySelectorAll('[data-legal]').forEach(btn=>btn.addEventListener('click',()=>openCmLegal(btn.dataset.legal)));
