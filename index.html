@@ -377,21 +377,59 @@ function openCheckout(){
  $('cmIcSubmit')?.addEventListener('click',startCaesarPayment);
  $('cmIcBuyerEmail')?.focus();
 }
+function cmLoadPaymentSdk(id,src){
+ return new Promise((resolve,reject)=>{
+  const prior=document.getElementById(id);
+  if(prior){if(prior.dataset.ready==='1')return resolve();prior.addEventListener('load',resolve,{once:true});prior.addEventListener('error',()=>reject(new Error('Payment SDK konnte nicht geladen werden.')),{once:true});return}
+  const script=document.createElement('script');script.id=id;script.src=src;script.async=true;
+  script.onload=()=>{script.dataset.ready='1';resolve()};script.onerror=()=>reject(new Error('Payment SDK konnte nicht geladen werden.'));
+  document.head.appendChild(script);
+ });
+}
 async function startCaesarPayment(){
  const emailEl=$('cmIcBuyerEmail'),submit=$('cmIcSubmit'),email=(emailEl?.value||'').trim();
- if(!emailEl||!emailEl.checkValidity()||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){cmCheckoutStatus('Bitte gib eine gültige E-Mail-Adresse für die PDF-Zustellung ein.','error');emailEl?.focus();return}
+ if(!emailEl||!emailEl.checkValidity()||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){cmCheckoutStatus('Bitte gib eine gültige E-Mail-Adresse für die PDF-Zustellung ein.','error');emailEl?.focus();return}
  const cfg=window.CAESAR_PARENT_PAYMENTS||{};
+ if(!['live','sandbox'].includes(cfg.mode)){cmCheckoutStatus('Ungültiger Zahlungsmodus. Bitte live oder sandbox konfigurieren.','error');return}
  if(!cfg.checkoutEndpoint){cmCheckoutStatus('Checkout für '+(cfg.parentEntity||'digital future')+' · '+(cfg.storeName||'caesar-markt.de')+' ist noch nicht aktiviert: Server-Checkout-Endpunkt fehlt. Es wurde keine Zahlung ausgelöst.','warning');return}
- if((cmCheckoutMethod==='paypal'&&!cfg.paypalClientId)||(cmCheckoutMethod!=='paypal'&&!cfg.stripePublishableKey)){cmCheckoutStatus('Die öffentliche Händlerkennung für '+cmCheckoutMethod.toUpperCase()+' fehlt noch. Bitte Live-/Sandbox-Kennung passend zum Modus ('+(cfg.mode||'live')+') hinterlegen. Es wurde keine Zahlung ausgelöst.','warning');return}
+ if((cmCheckoutMethod==='paypal'&&!cfg.paypalClientId)||(cmCheckoutMethod!=='paypal'&&!cfg.stripePublishableKey)){cmCheckoutStatus('Die öffentliche Händlerkennung für '+cmCheckoutMethod.toUpperCase()+' fehlt noch. Bitte Live-/Sandbox-Kennung passend zum Modus ('+cfg.mode+') hinterlegen. Es wurde keine Zahlung ausgelöst.','warning');return}
  const p=cartPricing(),items=Object.entries(cart).filter(([,qty])=>Number(qty)>0).map(([idx,qty])=>({bookIndex:Number(idx),quantity:Number(qty)}));
  submit.disabled=true;submit.textContent='Sicherer Checkout wird vorbereitet …';
  try{
-  const response=await fetch(cfg.checkoutEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({parentEntity:cfg.parentEntity||'digital future',storeName:cfg.storeName||'caesar-markt.de',mode:cfg.mode==='sandbox'?'sandbox':'live',provider:cmCheckoutMethod==='paypal'?'paypal':'stripe',preferredCardBrand:cmCheckoutMethod==='mastercard'?'mastercard':(cmCheckoutMethod==='visa'?'visa':null),customerEmail:email,items,expectedTotal:p.total,returnUrl:window.location.origin+window.location.pathname+'?caesar_payment=return',cancelUrl:window.location.origin+window.location.pathname+'?caesar_payment=cancel',currency:'EUR'})});
+  const provider=cmCheckoutMethod==='paypal'?'paypal':'stripe';
+  const response=await fetch(cfg.checkoutEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({parentEntity:cfg.parentEntity||'digital future',storeName:cfg.storeName||'caesar-markt.de',mode:cfg.mode,provider,action:'create',preferredCardBrand:cmCheckoutMethod==='mastercard'?'mastercard':(cmCheckoutMethod==='visa'?'visa':null),customerEmail:email,items,expectedTotal:p.total,currency:'EUR',returnUrl:window.location.origin+window.location.pathname+'?caesar_payment=return',cancelUrl:window.location.origin+window.location.pathname+'?caesar_payment=cancel'})});
   if(!response.ok)throw new Error('Checkout konnte nicht gestartet werden ('+response.status+').');
   const data=await response.json();
-  const redirectHost=(()=>{try{return new URL(data?.redirectUrl).hostname.toLowerCase()}catch(_){return ''}})();const allowedHosts=cmCheckoutMethod==='paypal'?['paypal.com','www.paypal.com','sandbox.paypal.com','www.sandbox.paypal.com']:['checkout.stripe.com'];if(!data||typeof data.redirectUrl!=='string'||!/^https:\/\//i.test(data.redirectUrl)||!allowedHosts.some(host=>redirectHost===host||redirectHost.endsWith('.'+host)))throw new Error('Der Zahlungsserver hat keine gültige Weiterleitungsadresse des ausgewählten Zahlungsanbieters geliefert.');
-  cmCheckoutStatus('Weiterleitung zum sicheren '+(cmCheckoutMethod==='paypal'?'PayPal':'Stripe')+'-Checkout von '+(cfg.parentEntity||'digital future')+' …','success');
-  window.location.assign(data.redirectUrl);
+  if(provider==='stripe'&&data?.sessionId){
+   await cmLoadPaymentSdk('cm-stripe-js','https://js.stripe.com/v3/');
+   if(typeof window.Stripe!=='function')throw new Error('Stripe.js konnte nicht initialisiert werden.');
+   const stripe=window.Stripe(cfg.stripePublishableKey);
+   const result=await stripe.redirectToCheckout({sessionId:data.sessionId});
+   if(result?.error)throw new Error(result.error.message||'Stripe-Weiterleitung fehlgeschlagen.');
+   return;
+  }
+  if(provider==='paypal'&&data?.orderId){
+   const sdkUrl='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(cfg.paypalClientId)+'&currency=EUR&intent=capture';
+   await cmLoadPaymentSdk('cm-paypal-sdk',sdkUrl);
+   if(!window.paypal?.Buttons)throw new Error('PayPal JS SDK konnte nicht initialisiert werden.');
+   let host=$('cmPaypalButtons');
+   if(!host){host=document.createElement('div');host.id='cmPaypalButtons';$('cmIcSubmit')?.after(host)}
+   host.replaceChildren();host.style.marginTop='12px';
+   submit.disabled=true;submit.textContent='PayPal-Zahlung fortsetzen';
+   await window.paypal.Buttons({
+    createOrder:()=>data.orderId,
+    onApprove:()=>{const u=new URL(window.location.href);u.searchParams.set('caesar_payment','return');u.searchParams.set('order_id',data.orderId);window.location.assign(u.href)},
+    onCancel:()=>cmCheckoutStatus('PayPal-Zahlung wurde abgebrochen. Es wurden keine PDFs freigegeben.','warning'),
+    onError:err=>cmCheckoutStatus(err?.message||'PayPal konnte die Zahlung nicht abschließen.','error')
+   }).render(host);
+   cmCheckoutStatus('PayPal '+cfg.mode+' ist bereit. Schließe die Zahlung im PayPal-Fenster ab.','success');
+   return;
+  }
+  const redirectUrl=data?.redirectUrl||data?.approvalUrl;
+  const redirectHost=(()=>{try{return new URL(redirectUrl).hostname.toLowerCase()}catch(_){return ''}})();
+  const allowedHosts=provider==='paypal'?['paypal.com','sandbox.paypal.com']:['checkout.stripe.com'];
+  if(typeof redirectUrl!=='string'||!/^https:\\/\\//i.test(redirectUrl)||!allowedHosts.some(host=>redirectHost===host||redirectHost.endsWith('.'+host)))throw new Error('Der Zahlungsserver lieferte weder eine gültige Sitzung noch eine sichere HTTPS-Weiterleitung des ausgewählten Zahlungsanbieters.');
+  cmCheckoutStatus('Weiterleitung zum sicheren '+(provider==='paypal'?'PayPal':'Stripe')+'-Checkout …','success');window.location.assign(redirectUrl);
  }catch(error){cmCheckoutStatus(error?.message||'Der Checkout ist momentan nicht erreichbar. Bitte versuche es später erneut.','error');submit.disabled=false;submit.textContent='Erneut versuchen · '+money(p.total)}
 }
 async function verifyCaesarPaymentReturn(){
