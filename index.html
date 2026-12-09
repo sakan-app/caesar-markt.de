@@ -99,6 +99,17 @@ html[dir="rtl"] body{text-align:right}html[dir="rtl"] .nav-controls,html[dir="rt
 .cm-ic-status[data-kind=success]{display:block;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
 .cm-ic-secure{font-size:.75rem;color:#64748b;text-align:center;margin:0}
 @media(max-width:520px){.cm-ic-methods{grid-template-columns:1fr}.cm-ic-method{min-height:54px}}
+
+/* Rich natural-scene covers: layered original landscape artwork and legible cover copy */
+.book-cover.cm-natural-cover{height:218px;min-height:218px;padding:12px 14px 13px;justify-content:flex-end;gap:5px;isolation:isolate;border-radius:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.32)}
+.cm-natural-cover .cm-cover-landscape{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.cm-natural-cover:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(13,35,48,.03) 24%,rgba(13,35,48,.16) 52%,rgba(13,35,48,.76) 100%);pointer-events:none}
+.cm-natural-cover .badge-top,.cm-natural-cover .book-num{z-index:3;top:11px}
+.cm-natural-cover .cm-cover-main-art{position:relative;z-index:2;display:grid;place-items:center;width:78px;height:78px;margin:0 auto 2px;border-radius:25px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.78);box-shadow:0 7px 18px rgba(31,41,55,.16);font-size:3.25rem;line-height:1;backdrop-filter:blur(3px);text-shadow:0 2px 2px rgba(0,0,0,.08)}
+.cm-natural-cover .cm-cover-title{position:relative;z-index:2;max-width:100%;color:#fff;font-family:var(--font-classic);font-size:1.04rem;line-height:1.2;font-weight:700;text-shadow:0 2px 5px rgba(0,0,0,.5);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cm-natural-cover .cm-cover-caption-line{position:relative;z-index:2;display:inline-flex;align-self:center;max-width:100%;margin-top:2px;padding:4px 10px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(17,24,39,.66);color:#fff;font:800 .61rem/1.35 'Cairo',sans-serif;letter-spacing:.15px;text-align:center;backdrop-filter:blur(5px)}
+.cm-natural-cover .cm-premium-badge{z-index:4;top:42px;inset-inline-start:11px;max-width:calc(100% - 22px);font-size:.61rem;padding:3px 7px}
+@media(max-width:560px){.book-cover.cm-natural-cover{height:210px;min-height:210px}.cm-natural-cover .cm-cover-main-art{width:70px;height:70px;font-size:2.9rem}.cm-natural-cover .cm-cover-caption-line{font-size:.57rem}}
 </style>
 </head>
 <body>
@@ -300,6 +311,34 @@ function renderCategories(){
  const all=document.createElement('button');all.type='button';all.className='cm-all-books-btn';all.textContent=cui().allBooks;
  all.addEventListener('click',()=>{closeBookGroups();openAllBooksPicker()});host.append(all);
 }
+const coverCaptionTranslations={
+ de:{free:'GRATIS-PDF · MALEN & DRUCKEN',premium:'DELUXE · {pages} SEITEN · PDF',standard:'MAL- & ZEICHENBUCH · PDF'},
+ en:{free:'FREE PDF · COLOR & PRINT',premium:'DELUXE · {pages} PAGES · PDF',standard:'COLORING & DRAWING · PDF'},
+ fr:{free:'PDF GRATUIT · COLORIER',premium:'DELUXE · {pages} PAGES · PDF',standard:'COLORIAGE & DESSIN · PDF'},
+ es:{free:'PDF GRATIS · COLOREAR',premium:'DELUXE · {pages} PÁGINAS · PDF',standard:'COLOREAR Y DIBUJAR · PDF'},
+ ru:{free:'БЕСПЛАТНЫЙ PDF · РАСКРАСКА',premium:'ДЕЛЮКС · {pages} СТР. · PDF',standard:'РАСКРАСКА И РИСОВАНИЕ · PDF'},
+ pt:{free:'PDF GRÁTIS · COLORIR',premium:'DELUXE · {pages} PÁGINAS · PDF',standard:'COLORIR E DESENHAR · PDF'},
+ it:{free:'PDF GRATIS · COLORARE',premium:'DELUXE · {pages} PAGINE · PDF',standard:'COLORARE E DISEGNARE · PDF'},
+ tr:{free:'ÜCRETSİZ PDF · BOYA VE YAZDIR',premium:'DELUXE · {pages} SAYFA · PDF',standard:'BOYAMA VE ÇİZİM · PDF'},
+ ar:{free:'PDF مجاني · تلوين وطباعة',premium:'ديلوكس · {pages} صفحة · PDF',standard:'كتاب تلوين ورسم · PDF'},
+ zh:{free:'免费 PDF · 涂色与打印',premium:'豪华版 · {pages} 页 · PDF',standard:'涂色与绘画 · PDF'}
+};
+function coverCaptionFor(index){
+ const dict=coverCaptionTranslations[lang]||coverCaptionTranslations.de;
+ if(index===0)return dict.free;
+ if(isPremiumBook(index))return dict.premium.replace('{pages}',String(premiumPages[index]));
+ return dict.standard;
+}
+function makeNaturalCoverScene(index){
+ const svgNS='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(svgNS,'svg');
+ svg.setAttribute('class','cm-cover-landscape');
+ svg.setAttribute('viewBox','0 0 360 210');
+ svg.setAttribute('preserveAspectRatio','xMidYMid slice');
+ svg.setAttribute('aria-hidden','true');
+ svg.innerHTML='<defs><linearGradient id="cmSky'+index+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9E4F4"/><stop offset="1" stop-color="#F8E8B8"/></linearGradient></defs><rect width="360" height="210" fill="url(#cmSky'+index+')"/><circle cx="286" cy="43" r="24" fill="#FFD66B" opacity=".96"/><g fill="#fff" opacity=".78"><ellipse cx="70" cy="48" rx="31" ry="12"/><ellipse cx="91" cy="42" rx="21" ry="15"/><ellipse cx="111" cy="49" rx="25" ry="10"/><ellipse cx="206" cy="75" rx="23" ry="9"/><ellipse cx="222" cy="69" rx="17" ry="12"/><ellipse cx="239" cy="76" rx="22" ry="9"/></g><path d="M0 139 Q65 83 132 132 T270 124 T360 116 V210 H0Z" fill="#9BCB91"/><path d="M0 158 Q78 115 151 153 T290 145 T360 151 V210 H0Z" fill="#65A978"/><path d="M0 181 Q85 148 165 176 T310 166 T360 174 V210 H0Z" fill="#347B58"/><g fill="#F8D77B"><circle cx="35" cy="174" r="3"/><circle cx="58" cy="190" r="2.5"/><circle cx="304" cy="177" r="3"/><circle cx="333" cy="193" r="2.5"/></g><g stroke="#fff" stroke-width="2" opacity=".8"><path d="M35 184v-8m-4 4h8M303 188v-8m-4 4h8"/></g><path d="M0 0H360V210H0Z" fill="none" stroke="#fff" stroke-opacity=".48" stroke-width="5"/>';
+ return svg;
+}
 function renderBooks(){
  const q=$('search').value.trim().slice(0,80).toLocaleLowerCase();
  const host=$('booksGrid');host.replaceChildren();
@@ -307,11 +346,15 @@ function renderBooks(){
  if(!filtered.length){const empty=document.createElement('div');empty.className='empty-state';empty.textContent=tr('empty');host.append(empty);return}
  filtered.forEach(({b,i})=>{
   const free=i===0,card=document.createElement('article');card.className='book-card';
-  const cover=document.createElement('div');cover.className='book-cover';cover.style.background='linear-gradient(135deg,'+(/^#[0-9a-f]{6}$/i.test(b[4])?b[4]:'#1E40AF')+',#111827)';cover.setAttribute('role','button');cover.tabIndex=0;cover.setAttribute('aria-label',b[1]+' '+tr('preview'));
+  const cover=document.createElement('div');cover.className='book-cover cm-natural-cover';cover.style.background='linear-gradient(145deg,'+(/^#[0-9a-f]{6}$/i.test(b[4])?b[4]:'#1E40AF')+',#234B45)';cover.setAttribute('role','button');cover.tabIndex=0;cover.setAttribute('aria-label',b[1]+' '+tr('preview'));
+  const scenery=makeNaturalCoverScene(i);
   const badge=document.createElement('span');badge.className='badge-top '+(free?'badge-free':'');badge.textContent=free?tr('free'):(isPremiumBook(i)?'7,99 €':'3,99 €');
   const num=document.createElement('span');num.className='book-num';num.textContent='#'+String(i+1).padStart(2,'0');
-  const icon=document.createElement('span');icon.className='icon';icon.textContent=b[2];
-  const coverTitle=document.createElement('strong');coverTitle.textContent=b[1];cover.append(badge,num,icon,coverTitle);if(isPremiumBook(i)){const premiumBadge=document.createElement('span');premiumBadge.className='cm-premium-badge';premiumBadge.textContent=premiumLabel();cover.append(premiumBadge)}
+  const icon=document.createElement('span');icon.className='icon cm-cover-main-art';icon.textContent=b[2];icon.setAttribute('aria-hidden','true');
+  const coverTitle=document.createElement('strong');coverTitle.className='cm-cover-title';coverTitle.textContent=b[1];
+  const caption=document.createElement('span');caption.className='cm-cover-caption-line';caption.textContent=coverCaptionFor(i);
+  cover.append(scenery,badge,num,icon,coverTitle,caption);
+  if(isPremiumBook(i)){const premiumBadge=document.createElement('span');premiumBadge.className='cm-premium-badge';premiumBadge.textContent=premiumLabel();cover.append(premiumBadge)}
   const body=document.createElement('div');body.className='book-body';
   const cat=document.createElement('div');cat.className='book-cat';cat.textContent=b[0];
   const title=document.createElement('h3');title.className='book-title';title.textContent=b[1];
