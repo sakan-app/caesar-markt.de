@@ -55,9 +55,11 @@ export async function onRequestPost({ request, env }) {
    const cart = paypalCartFromOrder(order);
    const pricing = priceCart(cart);
    const unit = order.purchase_units[0];
-   const amount = unit.payments?.captures?.find(x=>x.status==="COMPLETED")?.amount || unit.amount;
+   const completedCapture = unit.payments?.captures?.find(x=>x.status==="COMPLETED");
+   if (!completedCapture) return json({ verified: false, error: "PayPal capture is not completed." }, 402);
+   const amount = completedCapture.amount;
    if (amount?.currency_code !== "EUR" || Math.round(Number(amount.value) * 100) !== pricing.totalCents) return json({ error: "PayPal amount does not match the server-calculated order." }, 400);
-   const email = String(order.payer?.email_address || capture.payer?.email_address || "").trim();
+   const email = String(order.payment_source?.paypal?.email_address || capture.payment_source?.paypal?.email_address || order.payer?.email_address || capture.payer?.email_address || "").trim();
    if (!email || email.length > 254) return json({ error: "PayPal order has no verified payer email." }, 400);
    return json({ verified: true, bookIds: cart.map(x=>x.id), email });
   }
