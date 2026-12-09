@@ -370,6 +370,7 @@ function openCheckout(){
  '<button type="button" class="cm-ic-method" data-cm-method="mastercard" aria-pressed="false"><span>💳 Mastercard<small>Kartenzahlung via Stripe</small></span><strong>›</strong></button>'+
  '<button type="button" class="cm-ic-method" data-cm-method="visa" aria-pressed="false"><span>💳 Visa<small>Kartenzahlung via Stripe</small></span><strong>›</strong></button></div></div>'+
  '<p class="cm-ic-secure">🔒 Kartendaten werden ausschließlich im sicheren Zahlungsanbieter-Checkout eingegeben. Diese Website speichert keine Kartennummern oder Sicherheitscodes.</p>'+
+ '<p class="notice">Wichtig: Eine Weiterleitung oder Rückkehr vom Zahlungsanbieter ist keine Zahlungsbestätigung. Kostenpflichtige PDFs werden erst nach serverseitig verifiziertem Stripe-/PayPal-Webhook freigegeben. Solange Checkout- und Verifizierungsserver nicht aktiv sind, wird keine Zahlung ausgelöst und kein kostenpflichtiger Download freigeschaltet.</p>'+
  '<button type="button" class="cm-ic-submit" id="cmIcSubmit">Sicher bezahlen · '+money(p.total)+'</button><div class="cm-ic-status" id="cmIcStatus" role="status" aria-live="polite"></div></div>';
  cmCheckoutMethod='paypal';
  openModal('⚡ Instant Checkout · digital future',html);
@@ -439,12 +440,12 @@ async function verifyCaesarPaymentReturn(){
  const provider=params.get('provider')==='paypal'?'paypal':'stripe';
  const cfg=window.CAESAR_PARENT_PAYMENTS||{};
  const cleanUrl=()=>{const u=new URL(window.location.href);u.searchParams.delete('caesar_payment');u.searchParams.delete('order_id');u.searchParams.delete('provider');window.history.replaceState({},'',u.pathname+u.search+u.hash)};
- if(!orderId||!cfg.verifyEndpoint){showToast('Zahlung eingegangen? Der Bestellstatus kann erst nach Einrichtung des sicheren Verifizierungsservers geprüft werden.');return}
+ if(!orderId||!cfg.verifyEndpoint){showToast('Bestellung noch nicht bestätigt: Ohne aktiven Verifizierungsserver und geprüften Stripe-/PayPal-Webhook werden keine kostenpflichtigen PDFs freigegeben.');return}
  try{
   const response=await fetch(cfg.verifyEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({parentEntity:cfg.parentEntity||'digital future',storeName:cfg.storeName||'caesar-markt.de',provider,orderId})});
   if(!response.ok)throw new Error('Bestellstatus nicht verifizierbar ('+response.status+').');
   const data=await response.json();
-  if(data?.paid!==true)throw new Error('Der Zahlungsanbieter hat den Zahlungseingang noch nicht serverseitig bestätigt.');
+  if(data?.paid!==true||data?.webhookVerified!==true)throw new Error('Der Zahlungseingang wurde noch nicht durch einen serverseitig verifizierten Anbieter-Webhook bestätigt. Es wurden keine kostenpflichtigen PDFs freigegeben.');
   if(typeof data.downloadUrl!=='string')throw new Error('Die Zahlung ist bestätigt, aber der Server hat noch keinen Download-Link bereitgestellt.');
   const download=new URL(data.downloadUrl,window.location.origin);
   if(download.protocol!=='https:'||!(download.origin===window.location.origin||Array.isArray(data.allowedDownloadOrigins)&&data.allowedDownloadOrigins.includes(download.origin)))throw new Error('Der Download-Link ist nicht als sicherer HTTPS-Link freigegeben.');
@@ -453,7 +454,7 @@ async function verifyCaesarPaymentReturn(){
   const heading=document.createElement('h2');heading.textContent='Zahlung bestätigt · '+(cfg.parentEntity||'digital future');
   const copy=document.createElement('p');copy.textContent='Deine Zahlung für caesar-markt.de wurde serverseitig bestätigt. Deine PDF-Dateien stehen jetzt bereit.';
   const link=document.createElement('a');link.href=download.href;link.textContent='Bezahlte PDF-Dateien herunterladen';link.className='btn btn-primary';link.rel='noopener';
-  panel.append(heading,copy,link);wrap.append(panel);document.body.append(wrap);cleanUrl();
+  panel.append(heading,copy,link);const guide=document.createElement('div');guide.innerHTML=cmAftercareGuideHtml();panel.append(guide);wrap.append(panel);document.body.append(wrap);cleanUrl();
  }catch(error){showToast(error?.message||'Die Zahlungsprüfung ist noch nicht abgeschlossen. Bitte kontaktiere info@digital-future.ai.')}
 }
 function makePdf(title){
@@ -531,25 +532,34 @@ function makePdf(title){
  };
  const page1=[
   'BT /F1 22 Tf 56 800 Td (Mein freundliches Pferd & Giraffe) Tj ET',
+  '0.55 w 35 235 525 535 re S',
   'BT /F1 12 Tf 56 780 Td (Gratis-Ausmalbuch - Freunde auf der sonnigen Blumenwiese) Tj ET',
-  line,meadow(true),horse(58,300,.92),giraffe(325,292,.82),
+  line,meadow(true),horse(58,240,.92),giraffe(325,240,.82),
   'BT /F1 10 Tf 56 65 Td (Male Mähne, Flecken, Blumen und die ganze Natur in deinen Lieblingsfarben aus!) Tj ET'
  ].join('\n');
  const page2=[
   'BT /F1 22 Tf 56 800 Td (Das freundliche Pferd) Tj ET',
   'BT /F1 12 Tf 56 780 Td (Eine weiche Mähne, neugierige Augen und ein herzliches Laecheln.) Tj ET',
-  line,meadow(false),horse(130,300,1.35),
+  line,meadow(false),horse(130,240,1.35),
   flower(95,300,12),flower(485,310,13),
   'BT /F1 11 Tf 56 65 Td (Wie moechtest du Mähne, Schweif und Blumen gestalten?) Tj ET'
  ].join('\n');
  const page3=[
   'BT /F1 22 Tf 56 800 Td (Die liebe Giraffe) Tj ET',
   'BT /F1 12 Tf 56 780 Td (Lange Beine, kleine Hoernchen und viele schoene Flecken.) Tj ET',
-  line,meadow(true),giraffe(165,280,1.25),
+  line,meadow(true),giraffe(165,240,1.25),
   flower(105,300,12),flower(480,300,13),
   'BT /F1 11 Tf 56 65 Td (Gib jedem Fleck und jeder Blume eine eigene Farbe!) Tj ET'
  ].join('\n');
- const streams=[page1,page2,page3];
+ const page4=[
+  'BT /F1 22 Tf 56 800 Td (Mein freier Mal- und Zeichenraum) Tj ET',
+  'BT /F1 12 Tf 56 780 Td (Hier kannst du eigene Bilder malen, zeichnen und ausmalen.) Tj ET',
+  '0.075 0.09 0.12 RG 1.65 w 1 J 1 j',
+  '42 95 511 640 re S',
+  '54 107 487 616 re S',
+  'BT /F1 10 Tf 56 72 Td (Viel Spass beim Erfinden deiner eigenen Geschichte!) Tj ET'
+ ].join('\\n');
+ const streams=[page1,page2,page3,page4];
  const objects=[];
  objects.push('<< /Type /Catalog /Pages 2 0 R >>');
  const pageIds=streams.map((_,i)=>3+i*2);
@@ -567,7 +577,8 @@ function makePdf(title){
  pdf+='trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
  return new Blob([pdf],{type:'application/pdf'});
 }
-function downloadFree(){const blob=makePdf('Mein freundliches Pferd & Giraffe');const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mein-freundliches-pferd-und-giraffe-gratis-ausmalbuch.pdf';document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);showToast('✓ Gratis-Ausmalbuch mit Pferd & Giraffe wird heruntergeladen.')}
+function cmAftercareGuideHtml(){return '<section class="cm-aftercare-box" aria-label="PDF verwenden"><strong>So verwendest du dein PDF – drucken, ausmalen oder digital zeichnen</strong><p><strong>Download:</strong> Die kostenlose Starter-PDF wird direkt auf dein Gerät (Computer, Tablet oder Smartphone) heruntergeladen. Du kannst die Datei anschließend selbst per E-Mail weiterleiten oder als Anhang versenden.</p><p><strong>Auf Papier:</strong> Öffne die PDF und drucke die Seiten zu Hause aus. Male mit Buntstiften, Wachsmalstiften oder Filzstiften.</p><p><strong>Digital:</strong> Öffne die PDF in einer PDF-App oder einem Zeichenwerkzeug und male direkt auf der Seite – zum Beispiel mit Acrobat, dem Zeichnen-Werkzeug in Edge, Apple Pencil/Goodnotes oder Xodo.</p><p><strong>Freier Zeichenraum:</strong> Die PDF enthält eine eigene Seite für deine selbst erfundenen Bilder und Geschichten.</p><p>Bei Fragen: <a href="mailto:info@digital-future.ai">info@digital-future.ai</a></p></section>'}
+function downloadFree(){const blob=makePdf('Mein freundliches Pferd & Giraffe');const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mein-freundliches-pferd-und-giraffe-gratis-ausmalbuch.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Gratis-Starter-PDF wird auf dein Gerät heruntergeladen.');openModal('Dein kostenloses PDF ist bereit','<p>Der Download des kostenlosen Starterbuchs wurde gestartet. Du kannst die PDF auf deinem Computer, Tablet oder Smartphone öffnen und bei Bedarf selbst per E-Mail versenden.</p>'+cmAftercareGuideHtml())}
 
 function openNewsletter(){
  openModal('Newsletter abonnieren','<p>Erhalte Neuigkeiten und kreative Ideen von Caesar Markt.</p><form id="newsletterForm" novalidate><div class="form-group"><label for="newsletterEmail">E-Mail-Adresse</label><input id="newsletterEmail" type="email" maxlength="254" autocomplete="email" required placeholder="name@example.com"></div><div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"><label for="newsletterWebsite">Website</label><input id="newsletterWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div><label style="font-size:.82rem"><input type="checkbox" required> Ich stimme der Datenschutzerklärung zu.</label><p class="notice">Newsletter-Versand ist noch nicht mit einem E-Mail-Dienst verbunden. Dieses Formular speichert keine Daten.</p><button class="btn btn-primary" type="submit">Anmelden</button></form>');
