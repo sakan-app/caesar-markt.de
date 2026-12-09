@@ -12,7 +12,7 @@ function paypalCartFromOrder(order) {
   const match = /^book-(\d{1,2})$/.exec(String(item.sku || ""));
   if (!match) throw new Error("PayPal order contains an unknown book item.");
   const id = Number(match[1]), quantity = Number(item.quantity);
-  if (!Number.isInteger(id)||id<1||id>29||!Number.isInteger(quantity)||quantity<1||quantity>10) throw new Error("PayPal order item details are invalid.");
+  if (!Number.isInteger(id)||id<1||id>30||!Number.isInteger(quantity)||quantity<1||quantity>10) throw new Error("PayPal order item details are invalid.");
   counts.set(id,(counts.get(id)||0)+quantity);
  }
  const cart = [...counts.entries()].sort((a,b)=>a[0]-b[0]).map(([id,quantity])=>({id,quantity}));
