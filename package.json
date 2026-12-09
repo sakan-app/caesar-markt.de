@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "scripts": {
     "build": "npx --yes wrangler@latest pages functions build functions --outdir .wrangler-build",
-    "check:functions": "npm run build"
+    "check:functions": "npm run build",
+    "check:storefront": "node scripts/check-storefront.mjs",
+    "test": "npm run check:storefront && npm run build"
   }
 }
