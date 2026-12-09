@@ -94,6 +94,22 @@ async function paypalToken(env) {
  if (!response.ok || !data.access_token) throw new Error("PayPal authentication failed. Check the server-side credentials and mode.");
  return { token: data.access_token, base, mode };
 }
+async function rateLimit(request, env, route, limit = 12, windowSeconds = 60) {
+ if (!env.RATE_LIMIT_KV) throw new Error("RATE_LIMIT_KV binding is required before checkout and verification can be enabled.");
+ const ip = String(request.headers.get("CF-Connecting-IP") || request.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim().slice(0, 64);
+ const bucket = Math.floor(Date.now() / (windowSeconds * 1000));
+ const key = "rl:" + route + ":" + bucket + ":" + ip;
+ const current = Number(await env.RATE_LIMIT_KV.get(key) || 0);
+ if (current >= limit) throw new Error("Too many requests. Please wait and try again.");
+ await env.RATE_LIMIT_KV.put(key, String(current + 1), { expirationTtl: windowSeconds * 2 });
+}
+async function rememberWebhookEvent(env, provider, eventId, payload) {
+ if (!env.ORDER_KV) throw new Error("ORDER_KV binding is required for webhook replay protection.");
+ const key = "webhook:" + provider + ":" + eventId;
+ if (await env.ORDER_KV.get(key)) return false;
+ await env.ORDER_KV.put(key, JSON.stringify(payload), { expirationTtl: 60 * 60 * 24 * 90 });
+ return true;
+}
 async function stripeRequest(env, path, options = {}) {
  if (!env.STRIPE_SECRET_KEY) throw new Error("Stripe server credentials are not configured.");
  const response = await fetch("https://api.stripe.com" + path, {
@@ -104,4 +120,4 @@ async function stripeRequest(env, path, options = {}) {
  if (!response.ok) throw new Error(data?.error?.message || "Stripe request failed.");
  return data;
 }
-export { BOOK_TITLES, PREMIUM_IDS, json, assertSameOrigin, readJson, normalizeCart, priceCart, parseEmail, encodeCart, decodeCart, money, paypalToken, stripeRequest };
+export { BOOK_TITLES, PREMIUM_IDS, json, assertSameOrigin, readJson, normalizeCart, priceCart, parseEmail, encodeCart, decodeCart, money, paypalToken, stripeRequest, rateLimit, rememberWebhookEvent };
