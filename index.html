@@ -435,7 +435,8 @@ async function startCaesarPayment(){
 async function verifyCaesarPaymentReturn(){
  const params=new URLSearchParams(window.location.search);
  if(params.get('caesar_payment')!=='return')return;
- const orderId=params.get('order_id')||'';\n const provider=params.get('provider')==='paypal'?'paypal':'stripe';
+ const orderId=params.get('order_id')||'';
+ const provider=params.get('provider')==='paypal'?'paypal':'stripe';
  const cfg=window.CAESAR_PARENT_PAYMENTS||{};
  const cleanUrl=()=>{const u=new URL(window.location.href);u.searchParams.delete('caesar_payment');u.searchParams.delete('order_id');u.searchParams.delete('provider');window.history.replaceState({},'',u.pathname+u.search+u.hash)};
  if(!orderId||!cfg.verifyEndpoint){showToast('Zahlung eingegangen? Der Bestellstatus kann erst nach Einrichtung des sicheren Verifizierungsservers geprüft werden.');return}
