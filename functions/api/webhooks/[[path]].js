@@ -1,5 +1,5 @@
 import { json, paypalToken, rememberWebhookEvent, stripeRequest } from "../../_shared/payments.js";
-import { verifyProviderPayment } from "./verify-payment.js";
+import { verifyProviderPayment } from "../verify-payment.js";
 
 function hexToBytes(hex) {
  if (!/^[a-f0-9]{64}$/i.test(hex)) throw new Error("Invalid Stripe webhook signature.");
