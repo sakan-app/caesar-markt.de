@@ -1,4 +1,4 @@
-import { BOOK_TITLES, json, assertSameOrigin, readJson, normalizeCart, priceCart, parseEmail, encodeCart, money, paypalToken } from "../_shared/payments.js";
+import { BOOK_TITLES, json, assertSameOrigin, readJson, normalizeCart, priceCart, parseEmail, encodeCart, money, paypalToken, rateLimit } from "../_shared/payments.js";
 function formEncode(entries) {
  const form = new URLSearchParams();
  for (const [key, value] of entries) form.append(key, String(value));
@@ -7,6 +7,7 @@ function formEncode(entries) {
 export async function onRequestPost({ request, env }) {
  try {
   assertSameOrigin(request);
+  await rateLimit(request, env, "checkout", 8, 60);
   const body = await readJson(request);
   const method = String(body.method || "").toLowerCase();
   if (!["paypal", "stripe", "mastercard", "visa"].includes(method)) return json({ error: "Unsupported payment method." }, 400);
@@ -16,6 +17,10 @@ export async function onRequestPost({ request, env }) {
   if (pricing.totalCents <= 0) return json({ error: "The selected order has no payable items." }, 400);
   const origin = new URL(request.url).origin;
   const cartMetadata = encodeCart(cart);
+  const requestKey = String(body.idempotencyKey || request.headers.get("Idempotency-Key") || "").trim();
+  const stableInput = method + "|" + email.toLowerCase() + "|" + cartMetadata + "|" + Math.floor(Date.now() / 600000);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(requestKey || stableInput));
+  const idempotencyKey = Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,32);
   if (method === "paypal") {
    const { token, base } = await paypalToken(env);
    const itemLines = cart.filter(x => x.id !== 0).map(({id, quantity}) => ({
@@ -47,7 +52,7 @@ export async function onRequestPost({ request, env }) {
    };
    const response = await fetch(base + "/v2/checkout/orders", {
     method: "POST",
-    headers: { authorization: "Bearer " + token, "content-type": "application/json", prefer: "return=representation" },
+    headers: { authorization: "Bearer " + token, "content-type": "application/json", prefer: "return=representation", "PayPal-Request-Id": idempotencyKey },
     body: JSON.stringify(payload)
    });
    const data = await response.json().catch(()=>({}));
@@ -90,7 +95,7 @@ export async function onRequestPost({ request, env }) {
   }
   const session = await fetch("https://api.stripe.com/v1/checkout/sessions", {
    method: "POST",
-   headers: { authorization: "Bearer " + env.STRIPE_SECRET_KEY, "content-type": "application/x-www-form-urlencoded" },
+   headers: { authorization: "Bearer " + env.STRIPE_SECRET_KEY, "content-type": "application/x-www-form-urlencoded", "Idempotency-Key": idempotencyKey },
    body: formEncode(entries)
   }).then(async response => {
    const data = await response.json().catch(()=>({}));
