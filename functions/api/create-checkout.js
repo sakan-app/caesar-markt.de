@@ -1,0 +1,104 @@
+import { BOOK_TITLES, json, assertSameOrigin, readJson, normalizeCart, priceCart, parseEmail, encodeCart, money, paypalToken } from "../_shared/payments.js";
+function formEncode(entries) {
+ const form = new URLSearchParams();
+ for (const [key, value] of entries) form.append(key, String(value));
+ return form;
+}
+export async function onRequestPost({ request, env }) {
+ try {
+  assertSameOrigin(request);
+  const body = await readJson(request);
+  const method = String(body.method || "").toLowerCase();
+  if (!["paypal", "stripe", "mastercard", "visa"].includes(method)) return json({ error: "Unsupported payment method." }, 400);
+  const email = parseEmail(body.email);
+  const cart = normalizeCart(body);
+  const pricing = priceCart(cart);
+  if (pricing.totalCents <= 0) return json({ error: "The selected order has no payable items." }, 400);
+  const origin = new URL(request.url).origin;
+  const cartMetadata = encodeCart(cart);
+  if (method === "paypal") {
+   const { token, base } = await paypalToken(env);
+   const itemLines = cart.filter(x => x.id !== 0).map(({id, quantity}) => ({
+    name: BOOK_TITLES[id].slice(0, 127),
+    sku: "book-" + id,
+    quantity: String(quantity),
+    category: "DIGITAL_GOODS",
+    unit_amount: { currency_code: "EUR", value: PREMIUM_IDS.has(id) ? "7.99" : "3.99" }
+   }));
+   const regularCents = pricing.standard * 399 + pricing.premium * 799;
+   const breakdown = { item_total: { currency_code: "EUR", value: money(regularCents) } };
+   if (pricing.standardCents < pricing.standard * 399) breakdown.discount = { currency_code: "EUR", value: money(pricing.standard * 399 - pricing.standardCents) };
+   const payload = {
+    intent: "CAPTURE",
+    purchase_units: [{
+     custom_id: "caesar-markt.de|digital future|" + cart.map(x=>x.id).join(","),
+     description: "Digital coloring books from caesar-markt.de",
+     amount: { currency_code: "EUR", value: money(pricing.totalCents), breakdown },
+     items: itemLines
+    }],
+    payer: { email_address: email },
+    application_context: {
+     brand_name: "digital future",
+     user_action: "PAY_NOW",
+     shipping_preference: "NO_SHIPPING",
+     return_url: origin + "/?caesar_payment=return&provider=paypal",
+     cancel_url: origin + "/?caesar_payment=cancel"
+    }
+   };
+   const response = await fetch(base + "/v2/checkout/orders", {
+    method: "POST",
+    headers: { authorization: "Bearer " + token, "content-type": "application/json", prefer: "return=representation" },
+    body: JSON.stringify(payload)
+   });
+   const data = await response.json().catch(()=>({}));
+   if (!response.ok || !data.id) return json({ error: "PayPal could not create the order. Please try again later." }, 502);
+   const approval = (data.links || []).find(x => x.rel === "approve" || x.rel === "payer-action");
+   if (!approval?.href || !/^https:\/\//i.test(approval.href)) return json({ error: "PayPal did not return a secure approval URL." }, 502);
+   return json({ orderId: data.id, approveUrl: approval.href });
+  }
+  if (!env.STRIPE_SECRET_KEY) return json({ error: "Stripe server credentials are not configured." }, 503);
+  const entries = [
+   ["mode", "payment"],
+   ["payment_method_types[0]", "card"],
+   ["customer_email", email],
+   ["success_url", origin + "/?caesar_payment=return&provider=stripe&session_id={CHECKOUT_SESSION_ID}"],
+   ["cancel_url", origin + "/?caesar_payment=cancel"],
+   ["metadata[parent_entity]", "digital future"],
+   ["metadata[store]", "caesar-markt.de"],
+   ["metadata[book_ids]", cartMetadata]
+  ];
+  let lineIndex = 0;
+  if (pricing.standardCents > 0) {
+   const idx = lineIndex++;
+   entries.push(
+    ["line_items["+idx+"][price_data][currency]", "eur"],
+    ["line_items["+idx+"][price_data][unit_amount]", pricing.standardCents],
+    ["line_items["+idx+"][price_data][product_data][name]", "Standard coloring books — 5-for-3 bundle where applicable"],
+    ["line_items["+idx+"][quantity]", "1"]
+   );
+  }
+  for (const {id, quantity} of cart) {
+   if (id === 0 || !PREMIUM_IDS.has(id)) continue;
+   const idx = lineIndex++;
+   entries.push(
+    ["line_items["+idx+"][price_data][currency]", "eur"],
+    ["line_items["+idx+"][price_data][unit_amount]", 799],
+    ["line_items["+idx+"][price_data][product_data][name]", BOOK_TITLES[id]],
+    ["line_items["+idx+"][price_data][product_data][metadata][book_id]", id],
+    ["line_items["+idx+"][quantity]", quantity]
+   );
+  }
+  const session = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+   method: "POST",
+   headers: { authorization: "Bearer " + env.STRIPE_SECRET_KEY, "content-type": "application/x-www-form-urlencoded" },
+   body: formEncode(entries)
+  }).then(async response => {
+   const data = await response.json().catch(()=>({}));
+   if (!response.ok || !data.id || !data.url) throw new Error(data?.error?.message || "Stripe could not create the Checkout Session.");
+   return data;
+  });
+  return json({ sessionId: session.id, url: session.url });
+ } catch (error) {
+  return json({ error: error.message || "Checkout could not be created." }, 400);
+ }
+}
