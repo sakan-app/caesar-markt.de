@@ -17,7 +17,7 @@ function paypalCartFromOrder(order) {
  const cart = [...counts.entries()].sort((a,b)=>a[0]-b[0]).map(([id,quantity])=>({id,quantity}));
  if (rawIds.includes(0)) cart.unshift({ id: 0, quantity: 1 });
  const paidIds = rawIds.filter(id => id !== 0);
- if (paidIds.length !== cart.length || paidIds.some(id=>!counts.has(id))) throw new Error("PayPal order metadata does not match the purchased items.");
+ if (paidIds.length !== cart.filter(x=>x.id !== 0).length || paidIds.some(id=>!counts.has(id))) throw new Error("PayPal order metadata does not match the purchased items.");
  return cart;
 }
 export async function onRequestPost({ request, env }) {
@@ -48,11 +48,9 @@ export async function onRequestPost({ request, env }) {
     body: "{}"
    });
    const capture = await captureResponse.json().catch(()=>({}));
-   let order = capture;
-   if (!captureResponse.ok || capture.status !== "COMPLETED") {
-    const lookup = await fetch(base + "/v2/checkout/orders/" + encodeURIComponent(orderId), { headers: { authorization: "Bearer " + token } });
-    order = await lookup.json().catch(()=>({}));
-   }
+   const lookup = await fetch(base + "/v2/checkout/orders/" + encodeURIComponent(orderId), { headers: { authorization: "Bearer " + token } });
+   const lookedUpOrder = await lookup.json().catch(()=>({}));
+   const order = lookup.ok ? lookedUpOrder : capture;
    if (order.status !== "COMPLETED") return json({ verified: false, error: "PayPal payment has not been completed." }, 402);
    const cart = paypalCartFromOrder(order);
    const pricing = priceCart(cart);
