@@ -1,4 +1,4 @@
-import { json, paypalToken, rememberWebhookEvent, stripeRequest } from "../_shared/payments.js";
+import { json, paypalToken, rememberWebhookEvent, stripeRequest } from "../../_shared/payments.js";
 import { verifyProviderPayment } from "./verify-payment.js";
 
 function hexToBytes(hex) {
