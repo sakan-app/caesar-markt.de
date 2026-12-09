@@ -1,7 +1,8 @@
 import { json, assertSameOrigin } from "../_shared/payments.js";
 export async function onRequestGet({ request, env }) {
  try {
-  assertSameOrigin(request);
+  const host = new URL(request.url).hostname.toLowerCase();
+  if (!["caesar-markt.de", "www.caesar-markt.de"].includes(host)) throw new Error("This endpoint is available only on caesar-markt.de.");
   const mode = String(env.PAYPAL_MODE || "live").toLowerCase() === "sandbox" ? "sandbox" : "live";
   return json({
    paypalClientId: env.PAYPAL_CLIENT_ID || "",
