@@ -1,4 +1,4 @@
-import { json, assertSameOrigin, readJson, decodeCart, priceCart, paypalToken, stripeRequest, money } from "../_shared/payments.js";
+import { json, assertSameOrigin, readJson, decodeCart, priceCart, paypalToken, stripeRequest } from "../_shared/payments.js";
 function paypalCartFromOrder(order) {
  const unit = order?.purchase_units?.[0];
  if (!unit || unit.custom_id?.startsWith("caesar-markt.de|digital future|") !== true) throw new Error("This PayPal order does not belong to caesar-markt.de.");
