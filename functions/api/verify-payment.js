@@ -9,7 +9,7 @@ function paypalCartFromOrder(order) {
  if (!Array.isArray(items) || !items.length) throw new Error("PayPal order is missing its item details.");
  const counts = new Map();
  for (const item of items) {
-  const match = /^book-(\\d{1,2})$/.exec(String(item.sku || ""));
+  const match = /^book-(\d{1,2})$/.exec(String(item.sku || ""));
   if (!match) throw new Error("PayPal order contains an unknown book item.");
   const id = Number(match[1]), quantity = Number(item.quantity);
   if (!Number.isInteger(id)||id<1||id>29||!Number.isInteger(quantity)||quantity<1||quantity>10) throw new Error("PayPal order item details are invalid.");
