@@ -524,7 +524,20 @@ function cmAftercareGuideHtml(){
   zh:['使用 PDF','使用 PDF：打印、涂色或数字绘画','免费入门 PDF 会直接下载到您的设备。您可以通过电子邮件转发文件或将其作为附件发送。','打开 PDF 并在家打印页面。可使用彩色铅笔、蜡笔或水彩笔涂色。','在 PDF 应用或绘图工具中打开文件并直接在页面上绘画，例如使用 Acrobat、Edge、Apple Pencil/Goodnotes 或 Xodo。','PDF 中包含专门用于创作个人图画和故事的页面。']
  };
  const g=guides[lang]||guides.de;
- return '<section class="cm-aftercare-box" aria-label="'+g[0]+'"><strong>'+g[1]+'</strong><p><strong>Download:</strong> '+g[2]+'</p><p><strong>'+(lang==='de'?'Auf Papier':lang==='ar'?'على الورق':lang==='zh'?'纸上':'On paper')+':</strong> '+g[3]+'</p><p><strong>'+(lang==='de'?'Digital':lang==='ar'?'رقمياً':lang==='zh'?'数字绘画':'Digital')+':</strong> '+g[4]+'</p><p><strong>'+(lang==='de'?'Freier Zeichenraum':lang==='ar'?'مساحة رسم حرة':lang==='zh'?'自由绘画空间':'Free drawing space')+':</strong> '+g[5]+'</p><p>'+(lang==='de'?'Bei Fragen:':lang==='ar'?'للاستفسارات:':lang==='zh'?'如有疑问：':'Questions?')+' <a href="mailto:info@digital-future.ai">info@digital-future.ai</a></p></section>';
+ const labels={
+  de:['Download','Auf Papier','Digital','Freier Zeichenraum','Bei Fragen:'],
+  en:['Download','On paper','Digital','Free drawing space','Questions?'],
+  fr:['Téléchargement','Sur papier','En numérique','Espace de dessin libre','Une question ?'],
+  es:['Descarga','En papel','En digital','Espacio para dibujar libremente','¿Preguntas?'],
+  ru:['Загрузка','На бумаге','В цифровом виде','Место для свободного рисунка','Вопросы:'],
+  pt:['Transferência','Em papel','Digitalmente','Espaço livre para desenhar','Dúvidas?'],
+  it:['Download','Su carta','In digitale','Spazio per disegnare liberamente','Domande?'],
+  tr:['İndirme','Kağıt üzerinde','Dijital','Serbest çizim alanı','Sorularınız mı var?'],
+  ar:['التنزيل','على الورق','رقمياً','مساحة رسم حرة','للاستفسارات:'],
+  zh:['下载','纸上','数字绘画','自由绘画空间','如有疑问：']
+ };
+ const l=labels[lang]||labels.de;
+ return '<section class="cm-aftercare-box" aria-label="'+g[0]+'"><strong>'+g[1]+'</strong><p><strong>'+l[0]+':</strong> '+g[2]+'</p><p><strong>'+l[1]+':</strong> '+g[3]+'</p><p><strong>'+l[2]+':</strong> '+g[4]+'</p><p><strong>'+l[3]+':</strong> '+g[5]+'</p><p>'+l[4]+' <a href="mailto:info@digital-future.ai">info@digital-future.ai</a></p></section>';
 }
 function downloadFree(){const blob=makePdf('Mein freundliches Pferd & Giraffe');const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mein-freundliches-pferd-und-giraffe-gratis-ausmalbuch.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Gratis-Starter-PDF wird auf dein Gerät heruntergeladen.');openModal('Dein kostenloses PDF ist bereit','<p>Der Download des kostenlosen Starterbuchs wurde gestartet. Du kannst die PDF auf deinem Computer, Tablet oder Smartphone öffnen und bei Bedarf selbst per E-Mail versenden.</p>'+cmAftercareGuideHtml())}
 
