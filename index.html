@@ -338,18 +338,29 @@ function openPreview(i){
  $('previewAction').addEventListener('click',()=>{closeModal();isFree?downloadFree():addToCart(i)});
 }
 function openCart(){const entries=Object.entries(cart);let rows=entries.map(([idx,qty])=>'<div class="cart-item"><span>'+books[+idx][2]+' '+books[+idx][1]+' <small>× '+qty+'</small></span><strong>'+(+idx===0?tr('free'):money(bookPrice(+idx)*qty))+'</strong><button class="btn btn-soft remove-item" data-index="'+idx+'" aria-label="Entfernen">−</button></div>').join('');const p=cartPricing();const summary='<div class="cart-summary"><div>Bezahlte Bücher: '+p.paid+' · Standard: '+p.standard+' · Premium / Deluxe: '+p.premium+' · Kostenlos: '+p.free+'</div><div>5-für-3 nur für Standardbücher: '+p.bundles+' × 11,97 €</div><div>Premium / Deluxe: '+p.premium+' × 7,99 € = '+money(p.premiumTotal)+'</div><div class="promo-note">'+(p.bundles?'Du sparst '+money(p.savings)+' auf Standardbücher.':'Das 5-für-3-Angebot gilt ausschließlich für Standardbücher zu 3,99 €.')+'</div><hr><strong style="font-size:1.25rem">Gesamt: '+money(p.total)+'</strong></div>';openModal(tr('cart'),(rows||'<p class="muted">Dein Warenkorb ist noch leer.</p>')+summary+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-primary" id="checkoutBtn" '+(p.paid?'':'disabled')+'>Zur Kasse</button><button class="btn btn-soft" id="downloadFreeCart">Gratisbuch herunterladen</button></div>');document.querySelectorAll('.remove-item').forEach(btn=>btn.addEventListener('click',()=>{const i=btn.dataset.index;cart[i]=(cart[i]||0)-1;if(cart[i]<=0)delete cart[i];renderCartCount();openCart()}));$('checkoutBtn')?.addEventListener('click',openCheckout);$('downloadFreeCart').addEventListener('click',downloadFree)}
-// Public browser configuration only. Keep Stripe secret keys and PayPal client secrets on the server. verifyEndpoint is for an authenticated order-status check; provider webhooks must be verified server-to-server.
-window.CAESAR_PAYMENT_CONFIG=window.CAESAR_PAYMENT_CONFIG||{stripePublishableKey:'',paypalClientId:'',checkoutEndpoint:'',verifyEndpoint:''};
+// Public configuration for parent entity digital future and storefront caesar-markt.de.
+// Only publishable/client IDs belong here. Secret keys and webhook signing secrets stay server-side.
+window.CAESAR_PARENT_PAYMENTS=Object.assign({
+ parentEntity:'digital future',
+ storeName:'caesar-markt.de',
+ stripePublishableKey:'',
+ paypalClientId:'',
+ mode:'live', // 'live' or 'sandbox'; backend must enforce the matching provider environment
+ checkoutEndpoint:'',
+ verifyEndpoint:''
+},window.CAESAR_PARENT_PAYMENTS||{});
+// Backward-compatible alias for any older storefront integrations.
+window.CAESAR_PAYMENT_CONFIG=window.CAESAR_PAYMENT_CONFIG||window.CAESAR_PARENT_PAYMENTS;
 let cmCheckoutMethod='paypal';
 function cmEscapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 function cmCheckoutStatus(message,kind='warning'){const el=$('cmIcStatus');if(!el)return;el.textContent=message;el.dataset.kind=kind}
 function openCheckout(){
  const p=cartPricing();if(!p.paid){showToast('Bitte füge zuerst ein kostenpflichtiges Buch hinzu.');return}
- const cfg=window.CAESAR_PAYMENT_CONFIG||{};
+ const cfg=window.CAESAR_PARENT_PAYMENTS||{};
  const entries=Object.entries(cart).filter(([,qty])=>Number(qty)>0);
  const lines=entries.map(([idx,qty])=>{const i=Number(idx),isFree=i===0,isPremium=!isFree&&isPremiumBook(i),unit=isFree?0:(isPremium?7.99:3.99);return{index:i,qty:Number(qty),title:books[i]?.[1]||'Malbuch',unit,isFree,isPremium,subtotal:Number((unit*Number(qty)).toFixed(2))}});
  const regular=Number((p.standard*3.99+p.premium*7.99).toFixed(2));
- const html='<div class="cm-ic-wrap">'+
+ const html='<div class="cm-ic-wrap"><div class="cm-ic-secure"><strong>'+cmEscapeHtml(cfg.parentEntity||'digital future')+'</strong> · Storefront: '+cmEscapeHtml(cfg.storeName||'caesar-markt.de')+'</div>'+
  '<section class="cm-ic-summary" aria-label="Bestellübersicht"><strong>Deine Bestellung</strong><div class="cm-ic-lines">'+lines.map(x=>'<div class="cm-ic-line"><span>'+cmEscapeHtml(x.title)+' × '+x.qty+(x.isPremium?' · Premium / Deluxe':(x.isFree?' · Gratis':' · Standard'))+'</span><strong>'+money(x.subtotal)+'</strong></div>').join('')+'</div>'+
  '<div class="cm-ic-breakdown"><div class="cm-ic-line"><span>Regulärer Warenwert</span><strong>'+money(regular)+'</strong></div><div class="cm-ic-line"><span>5-für-3-Ersparnis (nur Standard)</span><strong>−'+money(p.savings)+'</strong></div><div class="cm-ic-line"><span>Standardbücher ('+p.standard+')</span><strong>'+money(p.standardTotal)+'</strong></div><div class="cm-ic-line"><span>Premium / Deluxe ('+p.premium+')</span><strong>'+money(p.premiumTotal)+'</strong></div><div class="cm-ic-total"><span>Gesamtbetrag</span><span>'+money(p.total)+'</span></div></div></section>'+
  '<div><label class="cm-ic-label" for="cmIcBuyerEmail">E-Mail für die PDF-Zustellung</label><input class="cm-ic-email" id="cmIcBuyerEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="name@beispiel.de" required></div>'+
@@ -361,7 +372,7 @@ function openCheckout(){
  '<p class="cm-ic-secure">🔒 Kartendaten werden ausschließlich im sicheren Zahlungsanbieter-Checkout eingegeben. Diese Website speichert keine Kartennummern oder Sicherheitscodes.</p>'+
  '<button type="button" class="cm-ic-submit" id="cmIcSubmit">Sicher bezahlen · '+money(p.total)+'</button><div class="cm-ic-status" id="cmIcStatus" role="status" aria-live="polite"></div></div>';
  cmCheckoutMethod='paypal';
- openModal('⚡ Instant Checkout',html);
+ openModal('⚡ Instant Checkout · digital future',html);
  document.querySelectorAll('[data-cm-method]').forEach(btn=>btn.addEventListener('click',()=>{cmCheckoutMethod=btn.dataset.cmMethod;document.querySelectorAll('[data-cm-method]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));const status=$('cmIcStatus');if(status){status.textContent='';status.removeAttribute('data-kind')}}));
  $('cmIcSubmit')?.addEventListener('click',startCaesarPayment);
  $('cmIcBuyerEmail')?.focus();
@@ -369,19 +380,42 @@ function openCheckout(){
 async function startCaesarPayment(){
  const emailEl=$('cmIcBuyerEmail'),submit=$('cmIcSubmit'),email=(emailEl?.value||'').trim();
  if(!emailEl||!emailEl.checkValidity()||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){cmCheckoutStatus('Bitte gib eine gültige E-Mail-Adresse für die PDF-Zustellung ein.','error');emailEl?.focus();return}
- const cfg=window.CAESAR_PAYMENT_CONFIG||{};
- if(!cfg.checkoutEndpoint){cmCheckoutStatus('Der sichere Zahlungs-Checkout ist noch nicht konfiguriert. Bitte hinterlege einen serverseitigen Checkout-Endpunkt sowie Stripe-/PayPal-Händlerkonfiguration. Es wurde keine Zahlung ausgelöst.','warning');return}
- if((cmCheckoutMethod==='paypal'&&!cfg.paypalClientId)||(cmCheckoutMethod!=='paypal'&&!cfg.stripePublishableKey)){cmCheckoutStatus('Die Zugangsdaten für '+cmCheckoutMethod.toUpperCase()+' fehlen noch. Es wurde keine Zahlung ausgelöst.','warning');return}
+ const cfg=window.CAESAR_PARENT_PAYMENTS||{};
+ if(!cfg.checkoutEndpoint){cmCheckoutStatus('Checkout für '+(cfg.parentEntity||'digital future')+' · '+(cfg.storeName||'caesar-markt.de')+' ist noch nicht aktiviert: Server-Checkout-Endpunkt fehlt. Es wurde keine Zahlung ausgelöst.','warning');return}
+ if((cmCheckoutMethod==='paypal'&&!cfg.paypalClientId)||(cmCheckoutMethod!=='paypal'&&!cfg.stripePublishableKey)){cmCheckoutStatus('Die öffentliche Händlerkennung für '+cmCheckoutMethod.toUpperCase()+' fehlt noch. Bitte Live-/Sandbox-Kennung passend zum Modus ('+(cfg.mode||'live')+') hinterlegen. Es wurde keine Zahlung ausgelöst.','warning');return}
  const p=cartPricing(),items=Object.entries(cart).filter(([,qty])=>Number(qty)>0).map(([idx,qty])=>({bookIndex:Number(idx),quantity:Number(qty)}));
  submit.disabled=true;submit.textContent='Sicherer Checkout wird vorbereitet …';
  try{
-  const response=await fetch(cfg.checkoutEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({provider:cmCheckoutMethod==='paypal'?'paypal':'stripe',preferredCardBrand:cmCheckoutMethod==='mastercard'?'mastercard':(cmCheckoutMethod==='visa'?'visa':null),customerEmail:email,items,expectedTotal:p.total,currency:'EUR'})});
+  const response=await fetch(cfg.checkoutEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({parentEntity:cfg.parentEntity||'digital future',storeName:cfg.storeName||'caesar-markt.de',mode:cfg.mode==='sandbox'?'sandbox':'live',provider:cmCheckoutMethod==='paypal'?'paypal':'stripe',preferredCardBrand:cmCheckoutMethod==='mastercard'?'mastercard':(cmCheckoutMethod==='visa'?'visa':null),customerEmail:email,items,expectedTotal:p.total,currency:'EUR'})});
   if(!response.ok)throw new Error('Checkout konnte nicht gestartet werden ('+response.status+').');
   const data=await response.json();
-  const redirectHost=(()=>{try{return new URL(data?.redirectUrl).hostname.toLowerCase()}catch(_){return ''}})();const allowedHosts=cmCheckoutMethod==='paypal'?['paypal.com','www.paypal.com','www.sandbox.paypal.com']:['checkout.stripe.com'];if(!data||typeof data.redirectUrl!=='string'||!/^https:\/\//i.test(data.redirectUrl)||!allowedHosts.some(host=>redirectHost===host||redirectHost.endsWith('.'+host)))throw new Error('Der Zahlungsserver hat keine gültige Weiterleitungsadresse des ausgewählten Zahlungsanbieters geliefert.');
-  cmCheckoutStatus('Weiterleitung zum sicheren Zahlungsanbieter …','success');
+  const redirectHost=(()=>{try{return new URL(data?.redirectUrl).hostname.toLowerCase()}catch(_){return ''}})();const allowedHosts=cmCheckoutMethod==='paypal'?['paypal.com','www.paypal.com','sandbox.paypal.com','www.sandbox.paypal.com']:['checkout.stripe.com'];if(!data||typeof data.redirectUrl!=='string'||!/^https:\/\//i.test(data.redirectUrl)||!allowedHosts.some(host=>redirectHost===host||redirectHost.endsWith('.'+host)))throw new Error('Der Zahlungsserver hat keine gültige Weiterleitungsadresse des ausgewählten Zahlungsanbieters geliefert.');
+  cmCheckoutStatus('Weiterleitung zum sicheren '+(cmCheckoutMethod==='paypal'?'PayPal':'Stripe')+'-Checkout von '+(cfg.parentEntity||'digital future')+' …','success');
   window.location.assign(data.redirectUrl);
  }catch(error){cmCheckoutStatus(error?.message||'Der Checkout ist momentan nicht erreichbar. Bitte versuche es später erneut.','error');submit.disabled=false;submit.textContent='Erneut versuchen · '+money(p.total)}
+}
+async function verifyCaesarPaymentReturn(){
+ const params=new URLSearchParams(window.location.search);
+ if(params.get('caesar_payment')!=='return')return;
+ const orderId=params.get('order_id')||'';
+ const cfg=window.CAESAR_PARENT_PAYMENTS||{};
+ const cleanUrl=()=>{const u=new URL(window.location.href);u.searchParams.delete('caesar_payment');u.searchParams.delete('order_id');window.history.replaceState({},'',u.pathname+u.search+u.hash)};
+ if(!orderId||!cfg.verifyEndpoint){showToast('Zahlung eingegangen? Der Bestellstatus kann erst nach Einrichtung des sicheren Verifizierungsservers geprüft werden.');return}
+ try{
+  const response=await fetch(cfg.verifyEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({parentEntity:cfg.parentEntity||'digital future',storeName:cfg.storeName||'caesar-markt.de',orderId})});
+  if(!response.ok)throw new Error('Bestellstatus nicht verifizierbar ('+response.status+').');
+  const data=await response.json();
+  if(data?.paid!==true)throw new Error('Der Zahlungsanbieter hat den Zahlungseingang noch nicht serverseitig bestätigt.');
+  if(typeof data.downloadUrl!=='string')throw new Error('Die Zahlung ist bestätigt, aber der Server hat noch keinen Download-Link bereitgestellt.');
+  const download=new URL(data.downloadUrl,window.location.origin);
+  if(download.protocol!=='https:'||!(download.origin===window.location.origin||Array.isArray(data.allowedDownloadOrigins)&&data.allowedDownloadOrigins.includes(download.origin)))throw new Error('Der Download-Link ist nicht als sicherer HTTPS-Link freigegeben.');
+  const wrap=document.createElement('div');wrap.className='cm-legal-overlay';
+  const panel=document.createElement('section');panel.className='cm-legal-dialog';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+  const heading=document.createElement('h2');heading.textContent='Zahlung bestätigt · '+(cfg.parentEntity||'digital future');
+  const copy=document.createElement('p');copy.textContent='Deine Zahlung für caesar-markt.de wurde serverseitig bestätigt. Deine PDF-Dateien stehen jetzt bereit.';
+  const link=document.createElement('a');link.href=download.href;link.textContent='Bezahlte PDF-Dateien herunterladen';link.className='btn btn-primary';link.rel='noopener';
+  panel.append(heading,copy,link);wrap.append(panel);document.body.append(wrap);cleanUrl();
+ }catch(error){showToast(error?.message||'Die Zahlungsprüfung ist noch nicht abgeschlossen. Bitte kontaktiere info@digital-future.ai.')}
 }
 function makePdf(title){
  const esc=t=>String(t).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)').replace(/[^\x20-\x7E]/g,' ');
@@ -540,6 +574,6 @@ function openCmLegal(type){
 document.querySelectorAll('[data-legal]').forEach(btn=>btn.addEventListener('click',()=>openCmLegal(btn.dataset.legal)));
 $('footerYear').textContent=String(new Date().getFullYear());
 
-$('language').addEventListener('change',e=>setLanguage(e.target.value));$('search').setAttribute('maxlength','80');$('search').addEventListener('input',renderBooks);$('cartBtn').addEventListener('click',openCart);$('newsletterBtn').addEventListener('click',openNewsletter);$('closeModal').addEventListener('click',closeModal);$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});$('prevSlide').addEventListener('click',()=>showSlide(slideIndex-1));$('nextSlide').addEventListener('click',()=>showSlide(slideIndex+1));$('browseBtn').addEventListener('click',()=>$('catalog').scrollIntoView({behavior:'smooth'}));$('year').textContent=new Date().getFullYear();renderCategories();renderBooks();showSlide(0);setLanguage('de');const heroBox=document.querySelector('.slider-box'),topRibbon=$('categories');function pauseMovement(){heroPaused=true;stopHeroAuto()}function resumeMovement(){heroPaused=false;startHeroAuto()}[heroBox,topRibbon].filter(Boolean).forEach(el=>{el.addEventListener('mouseenter',pauseMovement);el.addEventListener('mouseleave',resumeMovement);el.addEventListener('focusin',pauseMovement);el.addEventListener('focusout',e=>{if(!el.contains(e.relatedTarget))resumeMovement()})});if($('slideStage'))$('slideStage').addEventListener('click',()=>openAllBooksPicker());if(topRibbon){topRibbon.addEventListener('click',e=>{if(e.target===topRibbon)openAllBooksPicker()});document.addEventListener('click',closeBookGroups);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBookGroups()})}startHeroAuto();
+$('language').addEventListener('change',e=>setLanguage(e.target.value));$('search').setAttribute('maxlength','80');$('search').addEventListener('input',renderBooks);$('cartBtn').addEventListener('click',openCart);$('newsletterBtn').addEventListener('click',openNewsletter);$('closeModal').addEventListener('click',closeModal);$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});$('prevSlide').addEventListener('click',()=>showSlide(slideIndex-1));$('nextSlide').addEventListener('click',()=>showSlide(slideIndex+1));$('browseBtn').addEventListener('click',()=>$('catalog').scrollIntoView({behavior:'smooth'}));$('year').textContent=new Date().getFullYear();renderCategories();renderBooks();showSlide(0);setLanguage('de');const heroBox=document.querySelector('.slider-box'),topRibbon=$('categories');function pauseMovement(){heroPaused=true;stopHeroAuto()}function resumeMovement(){heroPaused=false;startHeroAuto()}[heroBox,topRibbon].filter(Boolean).forEach(el=>{el.addEventListener('mouseenter',pauseMovement);el.addEventListener('mouseleave',resumeMovement);el.addEventListener('focusin',pauseMovement);el.addEventListener('focusout',e=>{if(!el.contains(e.relatedTarget))resumeMovement()})});if($('slideStage'))$('slideStage').addEventListener('click',()=>openAllBooksPicker());if(topRibbon){topRibbon.addEventListener('click',e=>{if(e.target===topRibbon)openAllBooksPicker()});document.addEventListener('click',closeBookGroups);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBookGroups()})}startHeroAuto();verifyCaesarPaymentReturn();
 </script>
 </body></html>
