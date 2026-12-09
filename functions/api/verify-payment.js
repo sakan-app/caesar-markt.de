@@ -15,7 +15,8 @@ function paypalCartFromOrder(order) {
   counts.set(id,(counts.get(id)||0)+quantity);
  }
  const cart = [...counts.entries()].sort((a,b)=>a[0]-b[0]).map(([id,quantity])=>({id,quantity}));
- if (rawIds.length !== cart.length || rawIds.some(id=>!counts.has(id))) throw new Error("PayPal order metadata does not match the purchased items.");
+ const paidIds = rawIds.filter(id => id !== 0);
+ if (paidIds.length !== cart.length || paidIds.some(id=>!counts.has(id))) throw new Error("PayPal order metadata does not match the purchased items.");
  return cart;
 }
 export async function onRequestPost({ request, env }) {
