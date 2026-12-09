@@ -560,7 +560,7 @@ async function verifyCaesarPaymentReturn(){
    const availability=await check.json().catch(()=>({}));
    if(check.ok&&availability.ready===true){
     const link=document.createElement('a');const downloadQuery=new URLSearchParams(query);downloadQuery.delete('check');link.href='/api/download-pdf?'+downloadQuery.toString();link.textContent=t.download;li.append(link);
-   }else{pendingCount++;const pending=document.createElement('span');pending.className='muted';pending.textContent=t.pending;li.append(pending)}
+   }else{pendingCount++;const pending=document.createElement('span');pending.className='muted';pending.textContent=availability.message||availability.error||t.pending;li.append(pending)}
    list.append(li);
   }
   const assetNote=document.createElement('p');assetNote.className='cm-legal-warning';assetNote.textContent=pendingCount?t.assets:t.complete;
