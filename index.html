@@ -397,7 +397,7 @@ async function startCaesarPayment(){
  submit.disabled=true;submit.textContent='Sicherer Checkout wird vorbereitet …';
  try{
   const provider=cmCheckoutMethod==='paypal'?'paypal':'stripe';
-  const response=await fetch(cfg.checkoutEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({parentEntity:cfg.parentEntity||'digital future',storeName:cfg.storeName||'caesar-markt.de',mode:cfg.mode,provider,action:'create',preferredCardBrand:cmCheckoutMethod==='mastercard'?'mastercard':(cmCheckoutMethod==='visa'?'visa':null),customerEmail:email,items,expectedTotal:p.total,currency:'EUR',returnUrl:window.location.origin+window.location.pathname+'?caesar_payment=return',cancelUrl:window.location.origin+window.location.pathname+'?caesar_payment=cancel'})});
+  const response=await fetch(cfg.checkoutEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({parentEntity:cfg.parentEntity||'digital future',storeName:cfg.storeName||'caesar-markt.de',mode:cfg.mode,provider,action:'create',preferredCardBrand:cmCheckoutMethod==='mastercard'?'mastercard':(cmCheckoutMethod==='visa'?'visa':null),customerEmail:email,items,expectedTotal:p.total,currency:'EUR',returnUrl:window.location.origin+window.location.pathname+'?caesar_payment=return&provider=stripe&order_id={CHECKOUT_SESSION_ID}',cancelUrl:window.location.origin+window.location.pathname+'?caesar_payment=cancel'})});
   if(!response.ok)throw new Error('Checkout konnte nicht gestartet werden ('+response.status+').');
   const data=await response.json();
   if(provider==='stripe'&&data?.sessionId){
@@ -418,7 +418,7 @@ async function startCaesarPayment(){
    submit.disabled=true;submit.textContent='PayPal-Zahlung fortsetzen';
    await window.paypal.Buttons({
     createOrder:()=>data.orderId,
-    onApprove:()=>{const u=new URL(window.location.href);u.searchParams.set('caesar_payment','return');u.searchParams.set('order_id',data.orderId);window.location.assign(u.href)},
+    onApprove:()=>{const u=new URL(window.location.href);u.searchParams.set('caesar_payment','return');u.searchParams.set('order_id',data.orderId);u.searchParams.set('provider','paypal');window.location.assign(u.href)},
     onCancel:()=>cmCheckoutStatus('PayPal-Zahlung wurde abgebrochen. Es wurden keine PDFs freigegeben.','warning'),
     onError:err=>cmCheckoutStatus(err?.message||'PayPal konnte die Zahlung nicht abschließen.','error')
    }).render(host);
@@ -435,12 +435,12 @@ async function startCaesarPayment(){
 async function verifyCaesarPaymentReturn(){
  const params=new URLSearchParams(window.location.search);
  if(params.get('caesar_payment')!=='return')return;
- const orderId=params.get('order_id')||'';
+ const orderId=params.get('order_id')||'';\n const provider=params.get('provider')==='paypal'?'paypal':'stripe';
  const cfg=window.CAESAR_PARENT_PAYMENTS||{};
- const cleanUrl=()=>{const u=new URL(window.location.href);u.searchParams.delete('caesar_payment');u.searchParams.delete('order_id');window.history.replaceState({},'',u.pathname+u.search+u.hash)};
+ const cleanUrl=()=>{const u=new URL(window.location.href);u.searchParams.delete('caesar_payment');u.searchParams.delete('order_id');u.searchParams.delete('provider');window.history.replaceState({},'',u.pathname+u.search+u.hash)};
  if(!orderId||!cfg.verifyEndpoint){showToast('Zahlung eingegangen? Der Bestellstatus kann erst nach Einrichtung des sicheren Verifizierungsservers geprüft werden.');return}
  try{
-  const response=await fetch(cfg.verifyEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({parentEntity:cfg.parentEntity||'digital future',storeName:cfg.storeName||'caesar-markt.de',orderId})});
+  const response=await fetch(cfg.verifyEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({parentEntity:cfg.parentEntity||'digital future',storeName:cfg.storeName||'caesar-markt.de',provider,orderId})});
   if(!response.ok)throw new Error('Bestellstatus nicht verifizierbar ('+response.status+').');
   const data=await response.json();
   if(data?.paid!==true)throw new Error('Der Zahlungsanbieter hat den Zahlungseingang noch nicht serverseitig bestätigt.');
