@@ -394,244 +394,107 @@ function openPreview(i){
  $('previewAction').addEventListener('click',()=>{closeModal();isFree?downloadFree():addToCart(i)});
 }
 function openCart(){const entries=Object.entries(cart);let rows=entries.map(([idx,qty])=>'<div class="cart-item"><span>'+books[+idx][2]+' '+books[+idx][1]+' <small>× '+qty+'</small></span><strong>'+(+idx===0?tr('free'):money(bookPrice(+idx)*qty))+'</strong><button class="btn btn-soft remove-item" data-index="'+idx+'" aria-label="Entfernen">−</button></div>').join('');const p=cartPricing();const summary='<div class="cart-summary"><div>Bezahlte Bücher: '+p.paid+' · Standard: '+p.standard+' · Premium / Deluxe: '+p.premium+' · Kostenlos: '+p.free+'</div><div>5-für-3 nur für Standardbücher: '+p.bundles+' × 11,97 €</div><div>Premium / Deluxe: '+p.premium+' × 7,99 € = '+money(p.premiumTotal)+'</div><div class="promo-note">'+(p.bundles?'Du sparst '+money(p.savings)+' auf Standardbücher.':'Das 5-für-3-Angebot gilt ausschließlich für Standardbücher zu 3,99 €.')+'</div><hr><strong style="font-size:1.25rem">Gesamt: '+money(p.total)+'</strong></div>';openModal(tr('cart'),(rows||'<p class="muted">Dein Warenkorb ist noch leer.</p>')+summary+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-primary" id="checkoutBtn" '+(p.paid?'':'disabled')+'>Zur Kasse</button><button class="btn btn-soft" id="downloadFreeCart">Gratisbuch herunterladen</button></div>');document.querySelectorAll('.remove-item').forEach(btn=>btn.addEventListener('click',()=>{const i=btn.dataset.index;cart[i]=(cart[i]||0)-1;if(cart[i]<=0)delete cart[i];renderCartCount();openCart()}));$('checkoutBtn')?.addEventListener('click',openCheckout);$('downloadFreeCart').addEventListener('click',downloadFree)}
-// Public configuration for parent entity digital future and storefront caesar-markt.de.
-// Only publishable/client IDs belong here. Secret keys and webhook signing secrets stay server-side.
+// Public configuration is loaded from the Pages Function; no secret is ever sent to the browser.
 window.CAESAR_PARENT_PAYMENTS=Object.assign({
- parentEntity:'digital future',
- storeName:'caesar-markt.de',
- stripePublishableKey:'',
- paypalClientId:'',
- mode:'live', // 'live' or 'sandbox'; backend must enforce the matching provider environment
- checkoutEndpoint:'',
- verifyEndpoint:''
+ parentEntity:'digital future',storeName:'caesar-markt.de',
+ paypalClientId:'',stripePublishableKey:'',paypalMode:'live',
+ checkoutEndpoint:'/api/create-checkout',verifyEndpoint:'/api/verify-payment'
 },window.CAESAR_PARENT_PAYMENTS||{});
-// Backward-compatible alias for any older storefront integrations.
-window.CAESAR_PAYMENT_CONFIG=window.CAESAR_PAYMENT_CONFIG||window.CAESAR_PARENT_PAYMENTS;
+window.CAESAR_PAYMENT_CONFIG=window.CAESAR_PARENT_PAYMENTS;
 let cmCheckoutMethod='paypal';
 function cmEscapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+const cmPayI18n={
+ de:{order:'Deine Bestellung',email:'E-Mail für die PDF-Zustellung',method:'Zahlungsmethode auswählen',paypal:'Weiter zu PayPal',stripe:'Stripe Checkout',card:'Kartenzahlung via Stripe',secure:'Kartendaten werden ausschließlich im sicheren Zahlungsanbieter-Checkout eingegeben. Diese Website speichert keine Kartennummern oder Sicherheitscodes.',notice:'Die Zahlung wird nach der Rückkehr serverseitig direkt beim Zahlungsanbieter geprüft. Eine bloße Weiterleitung gilt nicht als Zahlungsbestätigung.',submit:'Sicher bezahlen',preparing:'Sicherer Checkout wird vorbereitet …',invalid:'Bitte gib eine gültige E-Mail-Adresse ein.',cancel:'Zahlung abgebrochen. Es wurden keine kostenpflichtigen PDFs freigegeben.',verified:'Zahlung bestätigt',books:'Gekaufte Bücher',assets:'Die Zahlung wurde bestätigt. Die PDF-Dateien der gekauften Titel sind derzeit noch nicht im privaten Download-Speicher hinterlegt. Bitte kontaktiere info@digital-future.ai, damit die Dateien bereitgestellt werden.',verifyError:'Die Zahlung konnte noch nicht bestätigt werden. Bitte versuche es erneut oder kontaktiere info@digital-future.ai.'},
+ en:{order:'Your order',email:'Email for PDF delivery',method:'Choose payment method',paypal:'Continue to PayPal',stripe:'Stripe Checkout',card:'Card payment via Stripe',secure:'Card details are entered only in the secure payment provider checkout. This website does not store card numbers or security codes.',notice:'After you return, payment is verified server-to-server with the payment provider. A redirect alone is not proof of payment.',submit:'Pay securely',preparing:'Preparing secure checkout …',invalid:'Please enter a valid email address.',cancel:'Payment cancelled. No paid PDFs were released.',verified:'Payment confirmed',books:'Purchased books',assets:'Payment is confirmed. The purchased PDF files are not yet stored in the private download storage. Please contact info@digital-future.ai to arrange delivery.',verifyError:'Payment could not yet be verified. Please retry or contact info@digital-future.ai.'},
+ fr:{order:'Votre commande',email:'E-mail pour la livraison PDF',method:'Choisir le moyen de paiement',paypal:'Continuer vers PayPal',stripe:'Paiement Stripe',card:'Paiement par carte via Stripe',secure:'Les données de carte sont saisies uniquement dans le paiement sécurisé du prestataire. Ce site ne stocke aucun numéro de carte ni code de sécurité.',notice:'Au retour, le paiement est vérifié directement auprès du prestataire. Une simple redirection ne confirme pas le paiement.',submit:'Payer en sécurité',preparing:'Préparation du paiement sécurisé …',invalid:'Veuillez saisir une adresse e-mail valide.',cancel:'Paiement annulé. Aucun PDF payant n’a été débloqué.',verified:'Paiement confirmé',books:'Livres achetés',assets:'Le paiement est confirmé. Les fichiers PDF achetés ne sont pas encore déposés dans le stockage privé. Contactez info@digital-future.ai pour leur livraison.',verifyError:'Le paiement n’a pas encore pu être vérifié. Réessayez ou contactez info@digital-future.ai.'},
+ es:{order:'Tu pedido',email:'Correo para la entrega del PDF',method:'Elige el método de pago',paypal:'Continuar a PayPal',stripe:'Pago con Stripe',card:'Pago con tarjeta mediante Stripe',secure:'Los datos de la tarjeta se introducen únicamente en el pago seguro del proveedor. Este sitio no almacena números ni códigos de seguridad.',notice:'Al regresar, el pago se verifica directamente con el proveedor. Una redirección no confirma el pago.',submit:'Pagar de forma segura',preparing:'Preparando el pago seguro …',invalid:'Introduce una dirección de correo válida.',cancel:'Pago cancelado. No se han desbloqueado PDF de pago.',verified:'Pago confirmado',books:'Libros comprados',assets:'El pago está confirmado. Los PDF comprados aún no están en el almacenamiento privado. Contacta con info@digital-future.ai para recibirlos.',verifyError:'Aún no se ha podido verificar el pago. Inténtalo de nuevo o contacta con info@digital-future.ai.'},
+ ru:{order:'Ваш заказ',email:'Электронная почта для получения PDF',method:'Выберите способ оплаты',paypal:'Перейти в PayPal',stripe:'Оплата через Stripe',card:'Оплата картой через Stripe',secure:'Данные карты вводятся только на защищённой странице платёжного провайдера. Сайт не хранит номера карт и коды безопасности.',notice:'После возврата платёж проверяется напрямую у провайдера. Само перенаправление не подтверждает оплату.',submit:'Безопасно оплатить',preparing:'Подготовка безопасной оплаты …',invalid:'Введите корректный адрес электронной почты.',cancel:'Оплата отменена. Платные PDF не разблокированы.',verified:'Оплата подтверждена',books:'Купленные книги',assets:'Оплата подтверждена. Файлы купленных PDF пока не размещены в защищённом хранилище. Для получения файлов напишите на info@digital-future.ai.',verifyError:'Пока не удалось подтвердить оплату. Повторите попытку или напишите на info@digital-future.ai.'},
+ pt:{order:'A sua encomenda',email:'E-mail para entrega do PDF',method:'Escolha o método de pagamento',paypal:'Continuar para PayPal',stripe:'Pagamento Stripe',card:'Pagamento com cartão via Stripe',secure:'Os dados do cartão são introduzidos apenas no checkout seguro do fornecedor. Este site não armazena números de cartão nem códigos de segurança.',notice:'Ao regressar, o pagamento é verificado diretamente junto do fornecedor. O redirecionamento, por si só, não confirma o pagamento.',submit:'Pagar em segurança',preparing:'A preparar o checkout seguro …',invalid:'Introduza um endereço de e-mail válido.',cancel:'Pagamento cancelado. Nenhum PDF pago foi desbloqueado.',verified:'Pagamento confirmado',books:'Livros comprados',assets:'O pagamento está confirmado. Os PDFs comprados ainda não estão no armazenamento privado. Contacte info@digital-future.ai para receber os ficheiros.',verifyError:'Ainda não foi possível verificar o pagamento. Tente novamente ou contacte info@digital-future.ai.'},
+ it:{order:'Il tuo ordine',email:'E-mail per la consegna PDF',method:'Scegli il metodo di pagamento',paypal:'Continua con PayPal',stripe:'Checkout Stripe',card:'Pagamento con carta tramite Stripe',secure:'I dati della carta vengono inseriti solo nel checkout sicuro del gestore. Questo sito non memorizza numeri di carta o codici di sicurezza.',notice:'Al ritorno il pagamento viene verificato direttamente con il gestore. Il solo reindirizzamento non conferma il pagamento.',submit:'Paga in sicurezza',preparing:'Preparazione del checkout sicuro …',invalid:'Inserisci un indirizzo e-mail valido.',cancel:'Pagamento annullato. Nessun PDF a pagamento è stato sbloccato.',verified:'Pagamento confermato',books:'Libri acquistati',assets:'Il pagamento è confermato. I PDF acquistati non sono ancora presenti nell’archivio privato. Contatta info@digital-future.ai per ricevere i file.',verifyError:'Non è ancora stato possibile verificare il pagamento. Riprova o contatta info@digital-future.ai.'},
+ tr:{order:'Siparişiniz',email:'PDF teslimatı için e-posta',method:'Ödeme yöntemini seçin',paypal:'PayPal’a devam et',stripe:'Stripe ile ödeme',card:'Stripe üzerinden kartla ödeme',secure:'Kart bilgileri yalnızca güvenli ödeme sağlayıcısında girilir. Bu site kart numarası veya güvenlik kodu saklamaz.',notice:'Geri döndüğünüzde ödeme doğrudan sağlayıcı üzerinden doğrulanır. Yalnızca yönlendirme ödeme kanıtı değildir.',submit:'Güvenli ödeme yap',preparing:'Güvenli ödeme hazırlanıyor …',invalid:'Lütfen geçerli bir e-posta adresi girin.',cancel:'Ödeme iptal edildi. Ücretli PDF dosyaları açılmadı.',verified:'Ödeme onaylandı',books:'Satın alınan kitaplar',assets:'Ödeme onaylandı. Satın alınan PDF dosyaları henüz özel indirme alanına yüklenmedi. Dosyalar için info@digital-future.ai adresine yazın.',verifyError:'Ödeme henüz doğrulanamadı. Tekrar deneyin veya info@digital-future.ai ile iletişime geçin.'},
+ ar:{order:'طلبك',email:'البريد الإلكتروني لتسليم ملفات PDF',method:'اختر طريقة الدفع',paypal:'المتابعة إلى PayPal',stripe:'الدفع عبر Stripe',card:'الدفع بالبطاقة عبر Stripe',secure:'تُدخل بيانات البطاقة حصرياً في صفحة الدفع الآمنة لدى مزوّد الخدمة. لا يحتفظ هذا الموقع بأرقام البطاقات أو رموز الأمان.',notice:'بعد العودة، نتحقق من الدفع مباشرةً لدى مزوّد الخدمة. إعادة التوجيه وحدها لا تثبت الدفع.',submit:'الدفع بأمان',preparing:'جارٍ إعداد الدفع الآمن …',invalid:'يرجى إدخال بريد إلكتروني صالح.',cancel:'تم إلغاء الدفع. لم يتم فتح أي ملفات PDF مدفوعة.',verified:'تم تأكيد الدفع',books:'الكتب التي تم شراؤها',assets:'تم تأكيد الدفع، لكن ملفات PDF المشتراة لم تُرفع بعد إلى مساحة التنزيل الخاصة. يرجى التواصل مع info@digital-future.ai لاستلام الملفات.',verifyError:'تعذّر تأكيد الدفع حتى الآن. حاول مجدداً أو تواصل مع info@digital-future.ai.'},
+ zh:{order:'您的订单',email:'用于接收 PDF 的电子邮箱',method:'选择付款方式',paypal:'继续前往 PayPal',stripe:'Stripe 结账',card:'通过 Stripe 使用银行卡付款',secure:'银行卡信息仅在支付服务商的安全结账页面输入。本网站不会存储卡号或安全码。',notice:'返回网站后，系统会直接向支付服务商核验付款。仅发生跳转并不代表付款成功。',submit:'安全付款',preparing:'正在准备安全结账 …',invalid:'请输入有效的电子邮箱地址。',cancel:'付款已取消，未解锁任何付费 PDF。',verified:'付款已确认',books:'已购买的书籍',assets:'付款已确认，但购买的 PDF 文件尚未存入私人下载存储区。请联系 info@digital-future.ai 获取文件。',verifyError:'暂时无法验证付款。请重试或联系 info@digital-future.ai。'}
+};
+const cmPayText=()=>cmPayI18n[lang]||cmPayI18n.de;
+async function cmLoadPaymentConfig(){
+ const response=await fetch('/api/payment-config',{method:'GET',credentials:'same-origin',cache:'no-store'});
+ if(!response.ok)throw new Error('Payment configuration is unavailable ('+response.status+').');
+ const data=await response.json();
+ window.CAESAR_PARENT_PAYMENTS=Object.assign({},window.CAESAR_PARENT_PAYMENTS||{},data,{checkoutEndpoint:'/api/create-checkout',verifyEndpoint:'/api/verify-payment'});
+ window.CAESAR_PAYMENT_CONFIG=window.CAESAR_PARENT_PAYMENTS;
+ return window.CAESAR_PARENT_PAYMENTS;
+}
 function cmCheckoutStatus(message,kind='warning'){const el=$('cmIcStatus');if(!el)return;el.textContent=message;el.dataset.kind=kind}
 function openCheckout(){
  const p=cartPricing();if(!p.paid){showToast('Bitte füge zuerst ein kostenpflichtiges Buch hinzu.');return}
- const cfg=window.CAESAR_PARENT_PAYMENTS||{};
+ const t=cmPayText(),cfg=window.CAESAR_PARENT_PAYMENTS||{};
  const entries=Object.entries(cart).filter(([,qty])=>Number(qty)>0);
  const lines=entries.map(([idx,qty])=>{const i=Number(idx),isFree=i===0,isPremium=!isFree&&isPremiumBook(i),unit=isFree?0:(isPremium?7.99:3.99);return{index:i,qty:Number(qty),title:books[i]?.[1]||'Malbuch',unit,isFree,isPremium,subtotal:Number((unit*Number(qty)).toFixed(2))}});
  const regular=Number((p.standard*3.99+p.premium*7.99).toFixed(2));
  const html='<div class="cm-ic-wrap"><div class="cm-ic-secure"><strong>'+cmEscapeHtml(cfg.parentEntity||'digital future')+'</strong> · Storefront: '+cmEscapeHtml(cfg.storeName||'caesar-markt.de')+'</div>'+
- '<section class="cm-ic-summary" aria-label="Bestellübersicht"><strong>Deine Bestellung</strong><div class="cm-ic-lines">'+lines.map(x=>'<div class="cm-ic-line"><span>'+cmEscapeHtml(x.title)+' × '+x.qty+(x.isPremium?' · Premium / Deluxe':(x.isFree?' · Gratis':' · Standard'))+'</span><strong>'+money(x.subtotal)+'</strong></div>').join('')+'</div>'+
+ '<section class="cm-ic-summary" aria-label="'+cmEscapeHtml(t.order)+'"><strong>'+t.order+'</strong><div class="cm-ic-lines">'+lines.map(x=>'<div class="cm-ic-line"><span>'+cmEscapeHtml(x.title)+' × '+x.qty+(x.isPremium?' · Premium / Deluxe':(x.isFree?' · Gratis':' · Standard'))+'</span><strong>'+money(x.subtotal)+'</strong></div>').join('')+'</div>'+
  '<div class="cm-ic-breakdown"><div class="cm-ic-line"><span>Regulärer Warenwert</span><strong>'+money(regular)+'</strong></div><div class="cm-ic-line"><span>5-für-3-Ersparnis (nur Standard)</span><strong>−'+money(p.savings)+'</strong></div><div class="cm-ic-line"><span>Standardbücher ('+p.standard+')</span><strong>'+money(p.standardTotal)+'</strong></div><div class="cm-ic-line"><span>Premium / Deluxe ('+p.premium+')</span><strong>'+money(p.premiumTotal)+'</strong></div><div class="cm-ic-total"><span>Gesamtbetrag</span><span>'+money(p.total)+'</span></div></div></section>'+
- '<div><label class="cm-ic-label" for="cmIcBuyerEmail">E-Mail für die PDF-Zustellung</label><input class="cm-ic-email" id="cmIcBuyerEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="name@beispiel.de" required></div>'+
- '<div><span class="cm-ic-label">Zahlungsmethode auswählen</span><div class="cm-ic-methods" id="cmIcMethods">'+
- '<button type="button" class="cm-ic-method" data-cm-method="paypal" aria-pressed="true"><span>🅿️ PayPal<small>Weiter zu PayPal</small></span><strong>›</strong></button>'+
- '<button type="button" class="cm-ic-method" data-cm-method="stripe" aria-pressed="false"><span>⚡ Stripe<small>Stripe Checkout</small></span><strong>›</strong></button>'+
- '<button type="button" class="cm-ic-method" data-cm-method="mastercard" aria-pressed="false"><span>💳 Mastercard<small>Kartenzahlung via Stripe</small></span><strong>›</strong></button>'+
- '<button type="button" class="cm-ic-method" data-cm-method="visa" aria-pressed="false"><span>💳 Visa<small>Kartenzahlung via Stripe</small></span><strong>›</strong></button></div></div>'+
- '<p class="cm-ic-secure">🔒 Kartendaten werden ausschließlich im sicheren Zahlungsanbieter-Checkout eingegeben. Diese Website speichert keine Kartennummern oder Sicherheitscodes.</p>'+
- '<p class="notice">Wichtig: Eine Weiterleitung oder Rückkehr vom Zahlungsanbieter ist keine Zahlungsbestätigung. Kostenpflichtige PDFs werden erst nach serverseitig verifiziertem Stripe-/PayPal-Webhook freigegeben. Solange Checkout- und Verifizierungsserver nicht aktiv sind, wird keine Zahlung ausgelöst und kein kostenpflichtiger Download freigeschaltet.</p>'+
- '<button type="button" class="cm-ic-submit" id="cmIcSubmit">Sicher bezahlen · '+money(p.total)+'</button><div class="cm-ic-status" id="cmIcStatus" role="status" aria-live="polite"></div></div>';
- cmCheckoutMethod='paypal';
- openModal('⚡ Instant Checkout · digital future',html);
+ '<div><label class="cm-ic-label" for="cmIcBuyerEmail">'+t.email+'</label><input class="cm-ic-email" id="cmIcBuyerEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required></div>'+
+ '<div><span class="cm-ic-label">'+t.method+'</span><div class="cm-ic-methods" id="cmIcMethods">'+
+ '<button type="button" class="cm-ic-method" data-cm-method="paypal" aria-pressed="true"><span>🅿️ PayPal<small>'+t.paypal+'</small></span><strong>›</strong></button>'+
+ '<button type="button" class="cm-ic-method" data-cm-method="stripe" aria-pressed="false"><span>⚡ Stripe<small>'+t.stripe+'</small></span><strong>›</strong></button>'+
+ '<button type="button" class="cm-ic-method" data-cm-method="mastercard" aria-pressed="false"><span>💳 Mastercard<small>'+t.card+'</small></span><strong>›</strong></button>'+
+ '<button type="button" class="cm-ic-method" data-cm-method="visa" aria-pressed="false"><span>💳 Visa<small>'+t.card+'</small></span><strong>›</strong></button></div></div>'+
+ '<p class="cm-ic-secure">🔒 '+t.secure+'</p><p class="notice">'+t.notice+'</p>'+
+ '<button type="button" class="cm-ic-submit" id="cmIcSubmit">'+t.submit+' · '+money(p.total)+'</button><div class="cm-ic-status" id="cmIcStatus" role="status" aria-live="polite"></div></div>';
+ cmCheckoutMethod='paypal';openModal('⚡ Instant Checkout · digital future',html);
  document.querySelectorAll('[data-cm-method]').forEach(btn=>btn.addEventListener('click',()=>{cmCheckoutMethod=btn.dataset.cmMethod;document.querySelectorAll('[data-cm-method]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));const status=$('cmIcStatus');if(status){status.textContent='';status.removeAttribute('data-kind')}}));
- $('cmIcSubmit')?.addEventListener('click',startCaesarPayment);
- $('cmIcBuyerEmail')?.focus();
-}
-function cmLoadPaymentSdk(id,src){
- return new Promise((resolve,reject)=>{
-  const prior=document.getElementById(id);
-  if(prior){if(prior.dataset.ready==='1')return resolve();prior.addEventListener('load',resolve,{once:true});prior.addEventListener('error',()=>reject(new Error('Payment SDK konnte nicht geladen werden.')),{once:true});return}
-  const script=document.createElement('script');script.id=id;script.src=src;script.async=true;
-  script.onload=()=>{script.dataset.ready='1';resolve()};script.onerror=()=>reject(new Error('Payment SDK konnte nicht geladen werden.'));
-  document.head.appendChild(script);
- });
+ $('cmIcSubmit')?.addEventListener('click',startCaesarPayment);$('cmIcBuyerEmail')?.focus();
 }
 async function startCaesarPayment(){
- const emailEl=$('cmIcBuyerEmail'),submit=$('cmIcSubmit'),email=(emailEl?.value||'').trim();
- if(!emailEl||!emailEl.checkValidity()||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){cmCheckoutStatus('Bitte gib eine gültige E-Mail-Adresse für die PDF-Zustellung ein.','error');emailEl?.focus();return}
- const cfg=window.CAESAR_PARENT_PAYMENTS||{};
- if(!['live','sandbox'].includes(cfg.mode)){cmCheckoutStatus('Ungültiger Zahlungsmodus. Bitte live oder sandbox konfigurieren.','error');return}
- if(!cfg.checkoutEndpoint){cmCheckoutStatus('Checkout für '+(cfg.parentEntity||'digital future')+' · '+(cfg.storeName||'caesar-markt.de')+' ist noch nicht aktiviert: Server-Checkout-Endpunkt fehlt. Es wurde keine Zahlung ausgelöst.','warning');return}
- if((cmCheckoutMethod==='paypal'&&!cfg.paypalClientId)||(cmCheckoutMethod!=='paypal'&&!cfg.stripePublishableKey)){cmCheckoutStatus('Die öffentliche Händlerkennung für '+cmCheckoutMethod.toUpperCase()+' fehlt noch. Bitte Live-/Sandbox-Kennung passend zum Modus ('+cfg.mode+') hinterlegen. Es wurde keine Zahlung ausgelöst.','warning');return}
- const p=cartPricing(),items=Object.entries(cart).filter(([,qty])=>Number(qty)>0).map(([idx,qty])=>({bookIndex:Number(idx),quantity:Number(qty)}));
- submit.disabled=true;submit.textContent='Sicherer Checkout wird vorbereitet …';
+ const t=cmPayText(),emailEl=$('cmIcBuyerEmail'),submit=$('cmIcSubmit'),email=(emailEl?.value||'').trim();
+ if(!emailEl||!emailEl.checkValidity()||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){cmCheckoutStatus(t.invalid,'error');emailEl?.focus();return}
+ const p=cartPricing(),items=Object.entries(cart).filter(([,qty])=>Number(qty)>0).map(([idx,qty])=>({bookId:Number(idx),quantity:Number(qty)}));
+ submit.disabled=true;submit.textContent=t.preparing;
  try{
-  const provider=cmCheckoutMethod==='paypal'?'paypal':'stripe';
-  const response=await fetch(cfg.checkoutEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({parentEntity:cfg.parentEntity||'digital future',storeName:cfg.storeName||'caesar-markt.de',mode:cfg.mode,provider,action:'create',preferredCardBrand:cmCheckoutMethod==='mastercard'?'mastercard':(cmCheckoutMethod==='visa'?'visa':null),customerEmail:email,items,expectedTotal:p.total,currency:'EUR',returnUrl:window.location.origin+window.location.pathname+'?caesar_payment=return&provider=stripe&order_id={CHECKOUT_SESSION_ID}',cancelUrl:window.location.origin+window.location.pathname+'?caesar_payment=cancel'})});
-  if(!response.ok)throw new Error('Checkout konnte nicht gestartet werden ('+response.status+').');
-  const data=await response.json();
-  if(provider==='stripe'&&data?.sessionId){
-   await cmLoadPaymentSdk('cm-stripe-js','https://js.stripe.com/v3/');
-   if(typeof window.Stripe!=='function')throw new Error('Stripe.js konnte nicht initialisiert werden.');
-   const stripe=window.Stripe(cfg.stripePublishableKey);
-   const result=await stripe.redirectToCheckout({sessionId:data.sessionId});
-   if(result?.error)throw new Error(result.error.message||'Stripe-Weiterleitung fehlgeschlagen.');
-   return;
-  }
-  if(provider==='paypal'&&data?.orderId){
-   const sdkUrl='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(cfg.paypalClientId)+'&currency=EUR&intent=capture';
-   await cmLoadPaymentSdk('cm-paypal-sdk',sdkUrl);
-   if(!window.paypal?.Buttons)throw new Error('PayPal JS SDK konnte nicht initialisiert werden.');
-   let host=$('cmPaypalButtons');
-   if(!host){host=document.createElement('div');host.id='cmPaypalButtons';$('cmIcSubmit')?.after(host)}
-   host.replaceChildren();host.style.marginTop='12px';
-   submit.disabled=true;submit.textContent='PayPal-Zahlung fortsetzen';
-   await window.paypal.Buttons({
-    createOrder:()=>data.orderId,
-    onApprove:async(approval)=>{const capture=await fetch(cfg.checkoutEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({parentEntity:cfg.parentEntity||'digital future',storeName:cfg.storeName||'caesar-markt.de',mode:cfg.mode,provider:'paypal',action:'capture',orderID:approval.orderID||data.orderId})});if(!capture.ok)throw new Error('PayPal-Capture konnte serverseitig nicht abgeschlossen werden.');const captured=await capture.json();if(captured?.status!=='COMPLETED')throw new Error('PayPal hat den Zahlungseingang noch nicht als abgeschlossen bestätigt.');const u=new URL(window.location.href);u.searchParams.set('caesar_payment','return');u.searchParams.set('order_id',data.orderId);u.searchParams.set('provider','paypal');window.location.assign(u.href)},
-    onCancel:()=>cmCheckoutStatus('PayPal-Zahlung wurde abgebrochen. Es wurden keine PDFs freigegeben.','warning'),
-    onError:err=>cmCheckoutStatus(err?.message||'PayPal konnte die Zahlung nicht abschließen.','error')
-   }).render(host);
-   cmCheckoutStatus('PayPal '+cfg.mode+' ist bereit. Schließe die Zahlung im PayPal-Fenster ab.','success');
-   return;
-  }
-  const redirectUrl=data?.redirectUrl||data?.approvalUrl;
-  const redirectHost=(()=>{try{return new URL(redirectUrl).hostname.toLowerCase()}catch(_){return ''}})();
-  const allowedHosts=provider==='paypal'?['paypal.com','sandbox.paypal.com']:['checkout.stripe.com'];
-  if(typeof redirectUrl!=='string'||!/^https:\/\//i.test(redirectUrl)||!allowedHosts.some(host=>redirectHost===host||redirectHost.endsWith('.'+host)))throw new Error('Der Zahlungsserver lieferte weder eine gültige Sitzung noch eine sichere HTTPS-Weiterleitung des ausgewählten Zahlungsanbieters.');
-  cmCheckoutStatus('Weiterleitung zum sicheren '+(provider==='paypal'?'PayPal':'Stripe')+'-Checkout …','success');window.location.assign(redirectUrl);
- }catch(error){cmCheckoutStatus(error?.message||'Der Checkout ist momentan nicht erreichbar. Bitte versuche es später erneut.','error');submit.disabled=false;submit.textContent='Erneut versuchen · '+money(p.total)}
+  const cfg=await cmLoadPaymentConfig();
+  const response=await fetch('/api/create-checkout',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({method:cmCheckoutMethod,email,items})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Checkout konnte nicht gestartet werden ('+response.status+').');
+  const redirectUrl=cmCheckoutMethod==='paypal'?data.approveUrl:data.url;
+  let parsed;
+  try{parsed=new URL(redirectUrl)}catch(_){throw new Error('Der Zahlungsanbieter hat keine gültige Weiterleitungsadresse geliefert.')}
+  if(parsed.protocol!=='https:')throw new Error('Die Weiterleitung ist nicht sicher.');
+  if(cmCheckoutMethod==='paypal'){
+   const host=parsed.hostname.toLowerCase(),sandbox=String(cfg.paypalMode||'live').toLowerCase()==='sandbox';
+   if(!host.endsWith('paypal.com')||(sandbox&&!host.includes('sandbox'))||(!sandbox&&host.includes('sandbox')))throw new Error('Die PayPal-Weiterleitung passt nicht zum konfigurierten Zahlungsmodus.');
+  }else if(parsed.hostname.toLowerCase()!=='checkout.stripe.com')throw new Error('Die Stripe-Weiterleitung ist ungültig.');
+  cmCheckoutStatus('Weiterleitung zum sicheren '+(cmCheckoutMethod==='paypal'?'PayPal':'Stripe')+'-Checkout …','success');
+  window.location.assign(parsed.href);
+ }catch(error){cmCheckoutStatus(error?.message||'Checkout ist momentan nicht erreichbar.','error');submit.disabled=false;submit.textContent=t.submit+' · '+money(p.total)}
 }
 async function verifyCaesarPaymentReturn(){
- const params=new URLSearchParams(window.location.search);
- if(params.get('caesar_payment')!=='return')return;
- const orderId=params.get('order_id')||'';
+ const params=new URLSearchParams(window.location.search),state=params.get('caesar_payment');
+ const t=cmPayText();
+ const cleanUrl=()=>{const u=new URL(window.location.href);['caesar_payment','session_id','token','order_id','provider','PayerID'].forEach(k=>u.searchParams.delete(k));window.history.replaceState({},'',u.pathname+u.search+u.hash)};
+ if(state==='cancel'){cleanUrl();showToast(t.cancel);return}
+ if(state!=='return')return;
  const provider=params.get('provider')==='paypal'?'paypal':'stripe';
- const cfg=window.CAESAR_PARENT_PAYMENTS||{};
- const cleanUrl=()=>{const u=new URL(window.location.href);u.searchParams.delete('caesar_payment');u.searchParams.delete('order_id');u.searchParams.delete('provider');window.history.replaceState({},'',u.pathname+u.search+u.hash)};
- if(!orderId||!cfg.verifyEndpoint){showToast('Bestellung noch nicht bestätigt: Ohne aktiven Verifizierungsserver und geprüften Stripe-/PayPal-Webhook werden keine kostenpflichtigen PDFs freigegeben.');return}
+ const sessionId=params.get('session_id')||'';
+ const orderId=params.get('token')||params.get('order_id')||'';
+ if((provider==='stripe'&&!sessionId)||(provider==='paypal'&&!orderId)){showToast(t.verifyError);return}
  try{
-  const response=await fetch(cfg.verifyEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({parentEntity:cfg.parentEntity||'digital future',storeName:cfg.storeName||'caesar-markt.de',provider,orderId})});
-  if(!response.ok)throw new Error('Bestellstatus nicht verifizierbar ('+response.status+').');
-  const data=await response.json();
-  if(data?.paid!==true||data?.webhookVerified!==true)throw new Error('Der Zahlungseingang wurde noch nicht durch einen serverseitig verifizierten Anbieter-Webhook bestätigt. Es wurden keine kostenpflichtigen PDFs freigegeben.');
-  if(typeof data.downloadUrl!=='string')throw new Error('Die Zahlung ist bestätigt, aber der Server hat noch keinen Download-Link bereitgestellt.');
-  const download=new URL(data.downloadUrl,window.location.origin);
-  if(download.protocol!=='https:'||!(download.origin===window.location.origin||Array.isArray(data.allowedDownloadOrigins)&&data.allowedDownloadOrigins.includes(download.origin)))throw new Error('Der Download-Link ist nicht als sicherer HTTPS-Link freigegeben.');
+  const response=await fetch('/api/verify-payment',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(provider==='paypal'?{provider,orderId}:{provider,sessionId})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||data.verified!==true||!Array.isArray(data.bookIds))throw new Error(data.error||t.verifyError);
+  const purchased=[...new Set(data.bookIds.map(Number))].filter(id=>Number.isInteger(id)&&id>=0&&id<books.length);
+  if(!purchased.length)throw new Error(t.verifyError);
   const wrap=document.createElement('div');wrap.className='cm-legal-overlay';
   const panel=document.createElement('section');panel.className='cm-legal-dialog';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
-  const heading=document.createElement('h2');heading.textContent='Zahlung bestätigt · '+(cfg.parentEntity||'digital future');
-  const copy=document.createElement('p');copy.textContent='Deine Zahlung für caesar-markt.de wurde serverseitig bestätigt. Deine PDF-Dateien stehen jetzt bereit.';
-  const link=document.createElement('a');link.href=download.href;link.textContent='Bezahlte PDF-Dateien herunterladen';link.className='btn btn-primary';link.rel='noopener';
-  panel.append(heading,copy,link);const guide=document.createElement('div');guide.innerHTML=cmAftercareGuideHtml();panel.append(guide);wrap.append(panel);document.body.append(wrap);cleanUrl();
- }catch(error){showToast(error?.message||'Die Zahlungsprüfung ist noch nicht abgeschlossen. Bitte kontaktiere info@digital-future.ai.')}
-}
-function makePdf(title){
- const esc=t=>String(t).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)').replace(/[^\x20-\x7E]/g,' ');
- const line='0.075 0.09 0.12 RG 1.65 w 1 J 1 j ';
- const circle=(x,y,r)=>`${x-r} ${y} m ${x-r} ${y+r*.5523} ${x-r*.5523} ${y+r} ${x} ${y+r} c ${x+r*.5523} ${y+r} ${x+r} ${y+r*.5523} ${x+r} ${y} c ${x+r} ${y-r*.5523} ${x+r*.5523} ${y-r} ${x} ${y-r} c ${x-r*.5523} ${y-r} ${x-r} ${y-r*.5523} ${x-r} ${y} c S`;
- const flower=(x,y,r)=>[circle(x,y,r),circle(x,y+r*.95,r*.42),circle(x+r*.9,y+r*.25,r*.42),circle(x+r*.55,y-r*.75,r*.42),circle(x-r*.55,y-r*.75,r*.42),circle(x-r*.9,y+r*.25,r*.42),circle(x,y,r*.22),`${x} ${y-r} m ${x-2} ${y-28} l S`].join('\n');
- const cloud=(x,y)=>` ${x} ${y} m ${x-22} ${y-4} ${x-18} ${y+19} ${x-2} ${y+17} c ${x+4} ${y+34} ${x+31} ${y+32} ${x+35} ${y+15} c ${x+55} ${y+18} ${x+60} ${y-7} ${x+42} ${y-10} c ${x+25} ${y-21} ${x+8} ${y-15} ${x} ${y} c S`;
- const meadow=(withFlowers=true)=>[
-  '38 265 m 135 315 220 278 300 310 c 390 348 475 295 557 320 c S',
-  '38 245 m 557 245 l S',
-  cloud(105,690),cloud(405,710),circle(500,735,31),
-  '500 780 m 500 794 l S 500 676 m 500 690 l S 445 735 m 459 735 l S 541 735 m 555 735 l S 461 774 m 471 764 l S 529 706 m 539 696 l S 461 696 m 471 706 l S 529 764 m 539 774 l S',
-  '65 245 m 55 275 l 68 261 l 70 284 l 82 260 l S',
-  '520 245 m 510 278 l 523 263 l 526 286 l 538 260 l S',
-  withFlowers?flower(105,280,8):'',withFlowers?flower(480,285,9):''
- ].join('\n');
- const horse=(x,y,scale=1)=>{
-  const t=(v)=>v*scale;
-  const p=(a)=>a.map(v=>Number(v).toFixed(2)).join(' ');
-  return [
-   // body and shoulder
-   `${p([x+t(35),y+t(95)])} m ${p([x+t(18),y+t(140),x+t(48),y+t(190),x+t(112),y+t(190)])} c ${p([x+t(170),y+t(190),x+t(205),y+t(157),x+t(190),y+t(111)])} c ${p([x+t(178),y+t(69),x+t(73),y+t(56),x+t(35),y+t(95)])} c S`,
-   // neck and head
-   `${p([x+t(145),y+t(170)])} m ${p([x+t(170),y+t(210),x+t(180),y+t(250),x+t(205),y+t(270)])} c ${p([x+t(222),y+t(285),x+t(250),y+t(271),x+t(248),y+t(249)])} c ${p([x+t(246),y+t(230),x+t(225),y+t(222),x+t(214),y+t(207)])} c ${p([x+t(205),y+t(185),x+t(202),y+t(160),x+t(197),y+t(137)])} c S`,
-   // muzzle and ears
-   `${p([x+t(205),y+t(266)])} m ${p([x+t(194),y+t(287),x+t(204),y+t(304),x+t(221),y+t(298)])} c ${p([x+t(236),y+t(309),x+t(260),y+t(296),x+t(258),y+t(281)])} c S`,
-   `${p([x+t(211),y+t(296)])} m ${p([x+t(203),y+t(321),x+t(219),y+t(318),x+t(224),y+t(301)])} c S`,
-   `${p([x+t(239),y+t(300)])} m ${p([x+t(245),y+t(322),x+t(260),y+t(315),x+t(254),y+t(292)])} c S`,
-   // flowing mane and forelock
-   `${p([x+t(198),y+t(274)])} m ${p([x+t(181),y+t(260),x+t(188),y+t(241),x+t(174),y+t(229)])} c ${p([x+t(194),y+t(224),x+t(183),y+t(211),x+t(172),y+t(204)])} c ${p([x+t(194),y+t(198),x+t(185),y+t(185),x+t(177),y+t(178)])} c S`,
-   `${p([x+t(213),y+t(295)])} m ${p([x+t(226),y+t(309),x+t(240),y+t(306),x+t(244),y+t(295)])} c S`,
-   // legs with gentle joints and hooves
-   `${p([x+t(58),y+t(100)])} m ${p([x+t(54),y+t(62),x+t(52),y+t(28),x+t(48),y+t(5)])} c l ${p([x+t(68),y+t(4)])} l ${p([x+t(76),y+t(99)])} l S`,
-   `${p([x+t(96),y+t(89)])} m ${p([x+t(95),y+t(54),x+t(98),y+t(25),x+t(99),y+t(5)])} c l ${p([x+t(119),y+t(5)])} l ${p([x+t(119),y+t(98)])} l S`,
-   `${p([x+t(153),y+t(91)])} m ${p([x+t(155),y+t(55),x+t(157),y+t(26),x+t(158),y+t(5)])} c l ${p([x+t(178),y+t(5)])} l ${p([x+t(176),y+t(105)])} l S`,
-   // eyes, nostril, smile, details
-   circle(x+t(239),y+t(276),t(3.2)),
-   circle(x+t(250),y+t(287),t(1.7)),
-   `${p([x+t(235),y+t(258)])} m ${p([x+t(243),y+t(252),x+t(251),y+t(253),x+t(255),y+t(260)])} c S`,
-   `${p([x+t(83),y+t(157)])} m ${p([x+t(104),y+t(170),x+t(128),y+t(169),x+t(145),y+t(155)])} c S`,
-   `${p([x+t(42),y+t(113)])} m ${p([x+t(17),y+t(99),x+t(12),y+t(75),x+t(22),y+t(59)])} c ${p([x+t(28),y+t(81),x+t(37),y+t(87),x+t(45),y+t(90)])} c S`,
-   '0.55 w',
-   `${p([x+t(63),y+t(5)])} m ${p([x+t(61),y+t(17),x+t(63),y+t(24),x+t(68),y+t(31)])} c S`,
-   `${p([x+t(107),y+t(5)])} m ${p([x+t(106),y+t(18),x+t(108),y+t(24),x+t(112),y+t(30)])} c S`
-  ].join('\n');
- };
- const giraffe=(x,y,scale=1)=>{
-  const t=v=>v*scale,p=a=>a.map(v=>Number(v).toFixed(2)).join(' ');
-  return [
-   // body
-   `${p([x+t(25),y+t(80)])} m ${p([x+t(12),y+t(130),x+t(48),y+t(165),x+t(102),y+t(162)])} c ${p([x+t(153),y+t(160),x+t(177),y+t(125),x+t(159),y+t(82)])} c ${p([x+t(132),y+t(48),x+t(52),y+t(45),x+t(25),y+t(80)])} c S`,
-   // long graceful neck
-   `${p([x+t(125),y+t(144)])} m ${p([x+t(139),y+t(190),x+t(144),y+t(242),x+t(158),y+t(272)])} c ${p([x+t(168),y+t(293),x+t(198),y+t(292),x+t(204),y+t(270)])} c ${p([x+t(209),y+t(250),x+t(189),y+t(232),x+t(184),y+t(207)])} c ${p([x+t(179),y+t(183),x+t(177),y+t(155),x+t(174),y+t(133)])} c S`,
-   // head, ears, ossicones
-   `${p([x+t(155),y+t(277)])} m ${p([x+t(145),y+t(299),x+t(159),y+t(319),x+t(185),y+t(319)])} c ${p([x+t(212),y+t(319),x+t(226),y+t(298),x+t(215),y+t(280)])} c S`,
-   `${p([x+t(153),y+t(306)])} m ${p([x+t(132),y+t(319),x+t(128),y+t(306),x+t(147),y+t(297)])} c S`,
-   `${p([x+t(207),y+t(306)])} m ${p([x+t(227),y+t(319),x+t(232),y+t(305),x+t(216),y+t(296)])} c S`,
-   `${p([x+t(167),y+t(315)])} m ${p([x+t(163),y+t(335)])} l ${p([x+t(174),y+t(334)])} l S`,
-   `${p([x+t(196),y+t(316)])} m ${p([x+t(201),y+t(335)])} l ${p([x+t(209),y+t(329)])} l S`,
-   // legs
-   `${p([x+t(45),y+t(85)])} m ${p([x+t(43),y+t(53),x+t(41),y+t(25),x+t(39),y+t(4)])} c l ${p([x+t(58),y+t(4)])} l ${p([x+t(64),y+t(85)])} l S`,
-   `${p([x+t(82),y+t(80)])} m ${p([x+t(82),y+t(49),x+t(84),y+t(24),x+t(85),y+t(4)])} c l ${p([x+t(103),y+t(4)])} l ${p([x+t(105),y+t(85)])} l S`,
-   `${p([x+t(126),y+t(83)])} m ${p([x+t(128),y+t(51),x+t(130),y+t(25),x+t(132),y+t(4)])} c l ${p([x+t(149),y+t(4)])} l ${p([x+t(147),y+t(89)])} l S`,
-   // distinctive organic patches
-   circle(x+t(51),y+t(119),t(9)),circle(x+t(85),y+t(143),t(10)),circle(x+t(124),y+t(119),t(8)),
-   circle(x+t(158),y+t(185),t(7)),circle(x+t(168),y+t(220),t(7)),circle(x+t(180),y+t(260),t(6)),
-   // face
-   circle(x+t(180),y+t(300),t(3.2)),circle(x+t(205),y+t(300),t(3.2)),
-   `${p([x+t(181),y+t(284)])} m ${p([x+t(190),y+t(277),x+t(201),y+t(278),x+t(208),y+t(285)])} c S`,
-   `${p([x+t(185),y+t(282)])} m ${p([x+t(193),y+t(272),x+t(202),y+t(272),x+t(211),y+t(281)])} c S`,
-   '0.55 w',
-   `${p([x+t(165),y+t(4)])} m ${p([x+t(163),y+t(18),x+t(165),y+t(27),x+t(170),y+t(34)])} c S`
-  ].join('\n');
- };
- const page1=[
-  'BT /F1 22 Tf 56 800 Td (Mein freundliches Pferd & Giraffe) Tj ET',
-  '0.55 w 35 235 525 535 re S',
-  'BT /F1 12 Tf 56 780 Td (Gratis-Ausmalbuch - Freunde auf der sonnigen Blumenwiese) Tj ET',
-  line,meadow(true),horse(58,240,.92),giraffe(325,240,.82),
-  'BT /F1 10 Tf 56 65 Td (Male Maehne, Flecken, Blumen und die ganze Natur in deinen Lieblingsfarben aus!) Tj ET'
- ].join('\n');
- const page2=[
-  'BT /F1 22 Tf 56 800 Td (Das freundliche Pferd) Tj ET',
-  'BT /F1 12 Tf 56 780 Td (Eine weiche Maehne, neugierige Augen und ein herzliches Laecheln.) Tj ET',
-  line,meadow(false),horse(130,240,1.35),
-  flower(95,300,12),flower(485,310,13),
-  'BT /F1 11 Tf 56 65 Td (Wie moechtest du Maehne, Schweif und Blumen gestalten?) Tj ET'
- ].join('\n');
- const page3=[
-  'BT /F1 22 Tf 56 800 Td (Die liebe Giraffe) Tj ET',
-  'BT /F1 12 Tf 56 780 Td (Lange Beine, kleine Hoernchen und viele schoene Flecken.) Tj ET',
-  line,meadow(true),giraffe(165,240,1.25),
-  flower(105,300,12),flower(480,300,13),
-  'BT /F1 11 Tf 56 65 Td (Gib jedem Fleck und jeder Blume eine eigene Farbe!) Tj ET'
- ].join('\n');
- const page4=[
-  'BT /F1 22 Tf 56 800 Td (Mein freier Mal- und Zeichenraum) Tj ET',
-  'BT /F1 12 Tf 56 780 Td (Hier kannst du eigene Bilder malen, zeichnen und ausmalen.) Tj ET',
-  '0.075 0.09 0.12 RG 1.65 w 1 J 1 j',
-  '42 95 511 640 re S',
-  '54 107 487 616 re S',
-  'BT /F1 10 Tf 56 72 Td (Viel Spass beim Erfinden deiner eigenen Geschichte!) Tj ET'
- ].join('\n');
- const streams=[page1,page2,page3,page4];
- const objects=[];
- objects.push('<< /Type /Catalog /Pages 2 0 R >>');
- const pageIds=streams.map((_,i)=>3+i*2);
- objects.push('<< /Type /Pages /Kids ['+pageIds.map(id=>id+' 0 R').join(' ')+'] /Count '+streams.length+' >>');
- streams.forEach((content,i)=>{
-  const pageId=3+i*2,streamId=pageId+1;
-  objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+(3+streams.length*2)+' 0 R >> >> /Contents '+streamId+' 0 R >>');
-  objects.push('<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream');
- });
- objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
- let pdf='%PDF-1.4\n',offsets=[0];
- objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n'});
- const xref=pdf.length;pdf+='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';
- for(let i=1;i<offsets.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
- pdf+='trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
- return new Blob([pdf],{type:'application/pdf'});
+  const heading=document.createElement('h2');heading.textContent=t.verified+' · digital future';
+  const email=document.createElement('p');email.textContent=String(data.email||'');
+  const title=document.createElement('h3');title.textContent=t.books;
+  const list=document.createElement('ul');purchased.forEach(id=>{const li=document.createElement('li');li.textContent=books[id][1];list.append(li)});
+  const assetNote=document.createElement('p');assetNote.className='cm-legal-warning';assetNote.textContent=t.assets;
+  const guide=document.createElement('div');guide.innerHTML=cmAftercareGuideHtml();
+  const close=document.createElement('button');close.type='button';close.className='btn btn-primary';close.textContent=lang==='de'?'Schließen':'Close';close.addEventListener('click',()=>wrap.remove());
+  panel.append(heading,email,title,list,assetNote,guide,close);wrap.append(panel);document.body.append(wrap);cleanUrl();
+ }catch(error){showToast(error?.message||t.verifyError)}
 }
 function cmAftercareGuideHtml(){return '<section class="cm-aftercare-box" aria-label="PDF verwenden"><strong>So verwendest du dein PDF – drucken, ausmalen oder digital zeichnen</strong><p><strong>Download:</strong> Die kostenlose Starter-PDF wird direkt auf dein Gerät (Computer, Tablet oder Smartphone) heruntergeladen. Du kannst die Datei anschließend selbst per E-Mail weiterleiten oder als Anhang versenden.</p><p><strong>Auf Papier:</strong> Öffne die PDF und drucke die Seiten zu Hause aus. Male mit Buntstiften, Wachsmalstiften oder Filzstiften.</p><p><strong>Digital:</strong> Öffne die PDF in einer PDF-App oder einem Zeichenwerkzeug und male direkt auf der Seite – zum Beispiel mit Acrobat, dem Zeichnen-Werkzeug in Edge, Apple Pencil/Goodnotes oder Xodo.</p><p><strong>Freier Zeichenraum:</strong> Die PDF enthält eine eigene Seite für deine selbst erfundenen Bilder und Geschichten.</p><p>Bei Fragen: <a href="mailto:info@digital-future.ai">info@digital-future.ai</a></p></section>'}
 function downloadFree(){const blob=makePdf('Mein freundliches Pferd & Giraffe');const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mein-freundliches-pferd-und-giraffe-gratis-ausmalbuch.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Gratis-Starter-PDF wird auf dein Gerät heruntergeladen.');openModal('Dein kostenloses PDF ist bereit','<p>Der Download des kostenlosen Starterbuchs wurde gestartet. Du kannst die PDF auf deinem Computer, Tablet oder Smartphone öffnen und bei Bedarf selbst per E-Mail versenden.</p>'+cmAftercareGuideHtml())}
