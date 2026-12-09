@@ -104,6 +104,8 @@ export async function onRequestPost({ request, env }) {
   });
   return json({ sessionId: session.id, url: session.url });
  } catch (error) {
-  return json({ error: error.message || "Checkout could not be created." }, 400);
+  const message = error.message || "Checkout could not be created.";
+  const status = /Too many requests/.test(message) ? 429 : /binding is required/.test(message) ? 503 : 400;
+  return json({ error: message }, status);
  }
 }
