@@ -429,7 +429,7 @@ async function startCaesarPayment(){
   const redirectUrl=data?.redirectUrl||data?.approvalUrl;
   const redirectHost=(()=>{try{return new URL(redirectUrl).hostname.toLowerCase()}catch(_){return ''}})();
   const allowedHosts=provider==='paypal'?['paypal.com','sandbox.paypal.com']:['checkout.stripe.com'];
-  if(typeof redirectUrl!=='string'||!/^https:\\/\\//i.test(redirectUrl)||!allowedHosts.some(host=>redirectHost===host||redirectHost.endsWith('.'+host)))throw new Error('Der Zahlungsserver lieferte weder eine gültige Sitzung noch eine sichere HTTPS-Weiterleitung des ausgewählten Zahlungsanbieters.');
+  if(typeof redirectUrl!=='string'||!/^https:\/\//i.test(redirectUrl)||!allowedHosts.some(host=>redirectHost===host||redirectHost.endsWith('.'+host)))throw new Error('Der Zahlungsserver lieferte weder eine gültige Sitzung noch eine sichere HTTPS-Weiterleitung des ausgewählten Zahlungsanbieters.');
   cmCheckoutStatus('Weiterleitung zum sicheren '+(provider==='paypal'?'PayPal':'Stripe')+'-Checkout …','success');window.location.assign(redirectUrl);
  }catch(error){cmCheckoutStatus(error?.message||'Der Checkout ist momentan nicht erreichbar. Bitte versuche es später erneut.','error');submit.disabled=false;submit.textContent='Erneut versuchen · '+money(p.total)}
 }
