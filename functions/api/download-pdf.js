@@ -11,7 +11,6 @@ export async function onRequestGet({ request, env }) {
   if (!Number.isInteger(bookId) || bookId < 1 || bookId > 29) return json({ error: "Invalid paid book selection." }, 400);
   const verified = await verifyProviderPayment(env, provider, orderId, false);
   if (!verified.bookIds.includes(bookId)) return json({ error: "This book is not included in the verified order." }, 403);
-  if (!env.PDF_BUCKET) return json({ status: "pending_upload", bookId, message: "Payment verified. The PDF for this title has not yet been uploaded to private storage. Your order is confirmed; please contact info@digital-future.ai for delivery assistance." }, 404);
   if (!env.PDF_BUCKET) return json({ status: "pending_upload", ready:false, bookId, message: "Payment verified. This PDF is awaiting upload to private storage. Your order is confirmed; please contact info@digital-future.ai for delivery assistance." }, 404);
   const object = await env.PDF_BUCKET.get("books/" + bookId + ".pdf");
   if (url.searchParams.get("check") === "1") {
