@@ -13,6 +13,7 @@ if (missing.length) throw new Error("Missing required repository files: " + miss
 
 const html = read("index.html");
 const payments = read("functions/_shared/payments.js");
+const checkout = read("functions/api/create-checkout.js");
 const freeDownload = read("functions/api/free-download.js");
 const paidDownload = read("functions/api/download-pdf.js");
 const middleware = read("functions/_middleware.js");
@@ -33,7 +34,7 @@ const checks = [
   ["paid and free download routes", fs.existsSync("functions/api/download-pdf.js") && fs.existsSync("functions/api/free-download.js")],
   ["free ID 0 uses private R2 key fallbacks", ['"books/0-" + language + ".pdf"', '"books/0.pdf"', '"books/free.pdf"'].every(key => freeDownload.includes(key))],
   ["paid ID 30 key fallbacks", ["books/dream-restaurant-", "books/30-", "books/30.pdf", "books/dream-restaurant.pdf"].every(key => paidDownload.includes(key))],
-  ["supported locale set is consistent", ["de","ar","en","fr","es","it","tr","uk","ru","pl"].every(locale => payments.includes('"' + locale + '"') && freeDownload.includes('"' + locale + '"'))],
+  ["supported locale set is consistent", ["de","ar","en","fr","es","it","tr","uk","ru","pl"].every(locale => checkout.includes('"' + locale + '"') && freeDownload.includes('"' + locale + '"'))],
   ["Cloudflare bindings and provider variables documented", ["PDF_BUCKET","RATE_LIMIT_KV","ORDER_KV","STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET","PAYPAL_CLIENT_ID","PAYPAL_CLIENT_SECRET","PAYPAL_MODE","PAYPAL_WEBHOOK_ID"].every(name => docs.includes("`" + name + "`"))]
 ];
 const catalog = payments.match(/const BOOK_TITLES = \[([\s\S]*?)\n\];/);
