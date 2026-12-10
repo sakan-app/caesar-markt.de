@@ -4,6 +4,7 @@ const read = path => fs.readFileSync(path, "utf8");
 const requiredFiles = [
   "index.html", "functions/_middleware.js", "functions/_shared/payments.js",
   "functions/api/create-checkout.js", "functions/api/verify-payment.js",
+  "functions/api/webhooks/stripe.js", "functions/api/webhooks/paypal.js",
   "functions/api/download-pdf.js", "functions/api/free-download.js",
   "robots.txt", "sitemap.xml", "llms.txt", "logo.svg", "og-image.svg",
   "DEPLOYMENT-PAYMENTS.md"
@@ -15,6 +16,8 @@ const html = read("index.html");
 const payments = read("functions/_shared/payments.js");
 const checkout = read("functions/api/create-checkout.js");
 const verify = read("functions/api/verify-payment.js");
+const stripeWebhook = read("functions/api/webhooks/stripe.js");
+const paypalWebhook = read("functions/api/webhooks/paypal.js");
 const freeDownload = read("functions/api/free-download.js");
 const paidDownload = read("functions/api/download-pdf.js");
 const middleware = read("functions/_middleware.js");
@@ -32,6 +35,10 @@ const checks = [
   ["llms canonical and sitemap references", llms.includes("https://caesar-markt.de/") && llms.includes("https://caesar-markt.de/sitemap.xml")],
   ["baseline middleware headers", ["Strict-Transport-Security", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy"].every(header => middleware.includes(header))],
   ["server-side checkout and payment verification routes", fs.existsSync("functions/api/create-checkout.js") && fs.existsSync("functions/api/verify-payment.js")],
+  ["Stripe and PayPal webhook routes exist", fs.existsSync("functions/api/webhooks/stripe.js") && fs.existsSync("functions/api/webhooks/paypal.js")],
+  ["webhook handlers verify provider signatures", stripeWebhook.includes("Stripe-Signature") && stripeWebhook.includes("STRIPE_WEBHOOK_SECRET") && paypalWebhook.includes("verify-webhook-signature") && paypalWebhook.includes("PAYPAL_WEBHOOK_ID")],
+  ["webhooks verify completed orders and send receipts", stripeWebhook.includes("verifyProviderPayment") && paypalWebhook.includes("verifyProviderPayment") && stripeWebhook.includes("sendOrderReceipt") && paypalWebhook.includes("sendOrderReceipt")],
+  ["webhooks require confirmed receipt delivery before acknowledging event", stripeWebhook.includes("503") && paypalWebhook.includes("503") && stripeWebhook.includes("already_sent") && paypalWebhook.includes("already_sent")],
   ["paid and free download routes", fs.existsSync("functions/api/download-pdf.js") && fs.existsSync("functions/api/free-download.js")],
   ["free ID 0 uses private R2 key fallbacks", ['"books/0-" + language + ".pdf"', '"books/0.pdf"', '"books/free.pdf"'].every(key => freeDownload.includes(key))],
   ["paid ID 30 key fallbacks", ["books/dream-restaurant-", "books/30-", "books/30.pdf", "books/dream-restaurant.pdf"].every(key => paidDownload.includes(key))],
@@ -62,6 +69,7 @@ if (consentChecks.some(([, passed]) => !passed)) process.exitCode = 1;
 
 const orderEmail = read("functions/_shared/order-email.js");
 const emailChecks = [
+  ["Resend helper is wired into verification and both signed webhooks", verify.includes("sendOrderReceipt(env, result)") && stripeWebhook.includes("sendOrderReceipt(env, order)") && paypalWebhook.includes("sendOrderReceipt(env, order)")],
   ["verified seller identity and contact appear in legal notice", html.includes("Akhmed Ismail Saied") && html.includes("digital future") && html.includes("Ehndorfer Str. 130") && html.includes("ismailsaed72@gmail.com") && html.includes("+49 1521 0933948")],
   ["business tax number and office are recorded without invented VAT ID", html.includes("24/084/03381") && html.includes("Finanzamt Neumünster") && !html.includes("54420817435") && !html.includes("DE123456789")],
   ["registered trade scope and digital PDF scope mismatch is disclosed", html.includes("digitale PDF-Bücher") && html.includes("gewerberechtlich erfasst")],
@@ -74,5 +82,5 @@ const emailChecks = [
 ];
 for (const [label, passed] of emailChecks) console.log((passed ? "PASS " : "FAIL ") + label);
 if (emailChecks.some(([, passed]) => !passed)) process.exitCode = 1;
-console.log("REVIEW GATE: provider webhook-triggered email, production Resend configuration, legal/tax review and Gewerbe scope confirmation remain external or incomplete.");
+console.log("REVIEW GATE: production Resend configuration, live webhook registration, legal/tax review and Gewerbe scope confirmation remain external or incomplete.");
 console.log("NOTE Cloudflare secrets, bindings, live webhooks, R2 object contents, retention policy implementation and legal approval cannot be verified by this repository-only check.");
