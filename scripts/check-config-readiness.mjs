@@ -14,6 +14,7 @@ if (missing.length) throw new Error("Missing required repository files: " + miss
 const html = read("index.html");
 const payments = read("functions/_shared/payments.js");
 const checkout = read("functions/api/create-checkout.js");
+const verify = read("functions/api/verify-payment.js");
 const freeDownload = read("functions/api/free-download.js");
 const paidDownload = read("functions/api/download-pdf.js");
 const middleware = read("functions/_middleware.js");
@@ -47,6 +48,16 @@ checks.push(["eight premium IDs are within paid catalog", premiumIds.length === 
 for (const [label, passed] of checks) console.log((passed ? "PASS " : "FAIL ") + label);
 if (checks.some(([, passed]) => !passed)) process.exitCode = 1;
 
-const consentImplemented = /digitalContentConsent|immediateDeliveryConsent|consentEvidenceVersion/.test(html) && /digitalContentConsent|immediateDeliveryConsent|consentEvidenceVersion/.test(read("functions/api/create-checkout.js"));
-console.log((consentImplemented ? "PASS " : "BLOCKER ") + "affirmative digital-content consent is " + (consentImplemented ? "wired into checkout" : "not implemented or recorded"));
-console.log("NOTE Cloudflare secrets, bindings, live webhooks, R2 object contents and legal approval cannot be verified by this repository-only check.");
+const consentText = "Ich stimme ausdrücklich zu, dass Sie vor Ablauf der Widerrufsfrist mit der Ausführung des Vertrags (Bereitstellung des digitalen PDF-Downloads) beginnen. Mir ist bekannt, dass ich durch diese Zustimmung mit Beginn der Ausführung des Vertrags mein Widerrufsrecht verliere.";
+const consentChecks = [
+  ["unchecked German consent checkbox is present", /id="cmDigitalContentConsent"[^>]*required/.test(html) && html.includes(consentText)],
+  ["client blocks checkout without explicit consent", /consentEl\.checked!==true/.test(html) && /digitalContentConsent:true/.test(html)],
+  ["server rejects missing or non-true consent", /body\.digitalContentConsent !== true/.test(checkout)],
+  ["Stripe consent flag, version and timestamp are attached to metadata", /metadata\[digital_content_consent\]/.test(checkout) && /metadata\[consent_timestamp\]/.test(checkout)],
+  ["Stripe and PayPal consent records are stored and verified", /consent:stripe:/.test(checkout) && /consent:paypal:/.test(checkout) && /consent:stripe:/.test(verify) && /consent:paypal:/.test(verify)],
+  ["post-payment confirmation displays consent evidence", /consentRecord\.textContent/.test(html)]
+];
+for (const [label, passed] of consentChecks) console.log((passed ? "PASS " : "FAIL ") + label);
+if (consentChecks.some(([, passed]) => !passed)) process.exitCode = 1;
+console.log("BLOCKER durable-medium contract confirmation (for example, an email containing the contract and consent evidence) is not implemented.");
+console.log("NOTE Cloudflare secrets, bindings, live webhooks, R2 object contents, retention policy implementation and legal approval cannot be verified by this repository-only check.");
