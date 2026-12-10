@@ -320,6 +320,10 @@ function setLanguage(v,{persist=true,updateUrl=true}={}){
  if(typeof setCmFooterLanguage==='function')setCmFooterLanguage(lang);
  document.querySelectorAll('[data-i18n]').forEach(el=>{const key=el.dataset.i18n;const value=translations[lang]?.[key];if(value)el.textContent=value});
  const search=$('search');if(search){search.placeholder=tr('search');search.setAttribute('aria-label',tr('search'))}
+ $('closeModal')?.setAttribute('aria-label',storeText('Schließen','Close'));
+ $('prevSlide')?.setAttribute('aria-label',storeText('Vorherige Folie','Previous slide'));
+ $('nextSlide')?.setAttribute('aria-label',storeText('Nächste Folie','Next slide'));
+ $('slideStage')?.setAttribute('aria-label',storeText('Vorgestelltes Buch öffnen','Open featured book'));
  const banner=$('holidayBanner');if(banner)banner.textContent=lang==='en'?'🎄 Holiday offer: buy 5 standard books and pay for only 3 — save €7.98!':'🎄 Feiertagsangebot: 5 Standardbücher kaufen, nur 3 bezahlen — spare 7,98 €!';
  const brandSub=document.querySelector('.brand-sub');if(brandSub)brandSub.textContent=lang==='en'?'Coloring & creative fun':'Mal- & Zeichenfreude';
  const brandLink=document.querySelector('.brand-logo');if(brandLink)brandLink.setAttribute('aria-label',lang==='en'?'Caesar Markt home':'Caesar Markt Startseite');
@@ -467,10 +471,10 @@ function naturalPreviewSvg(index,variant){
  if(free){
   const horse='<g><path d="M28 108 Q22 77 57 70 Q91 61 115 83 Q128 97 113 116 Q85 130 48 120Z"/><path d="M91 82 Q104 55 115 42 Q129 30 143 42 Q151 53 140 65 Q127 71 119 89"/><path d="M119 43 Q112 25 124 22 L135 40 M137 41 Q145 22 154 30 L149 47"/><path d="M113 51 Q97 53 101 69 Q107 75 119 66 M123 42 Q133 35 140 45"/><path d="M113 91 Q104 77 99 72 M101 75 Q92 64 94 58 Q107 62 111 71"/><path d="M46 119 L43 157 L55 157 L62 120 M73 121 L73 157 L85 157 L88 121 M96 117 L99 157 L111 157 L109 111"/><path d="M28 100 Q13 90 18 73 Q29 82 36 84"/><circle cx="137" cy="48" r="2"/><path d="M145 58 Q150 62 155 57"/></g>';
   const giraffe='<g><path d="M169 104 Q171 78 203 77 Q239 74 250 100 Q255 120 231 127 Q195 132 175 119Z"/><path d="M218 91 Q224 69 225 48 L228 29 Q231 18 244 22 Q257 26 252 39 L246 49 Q244 73 249 92"/><path d="M229 24 L224 12 M246 24 L253 12 M224 13 Q218 7 214 13 M253 13 Q260 7 264 13"/><path d="M227 33 Q215 26 211 37 M251 37 Q263 27 268 39"/><path d="M187 124 L185 157 L198 157 L201 127 M210 127 L211 157 L224 157 L223 126 M234 125 L240 157 L252 157 L247 117"/><circle cx="235" cy="31" r="2"/><path d="M245 42 Q250 46 255 42"/><path d="M185 96 Q193 84 200 95 Q202 104 190 108Z M211 111 Q220 99 227 110 Q228 119 215 121Z M229 62 Q237 54 242 64 Q241 72 231 72Z"/></g>';
-  return '<svg viewBox="0 0 300 180" role="img" aria-label="Pferd und Giraffe auf einer Blumenwiese" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#172033" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">'+scene+horse+giraffe+'<path d="M8 158 Q65 148 116 158 T210 157 T292 156"/><path d="M18 158 l-5 -12 m5 12 l7 -10 m236 10 l-4 -13 m4 13 l8 -9"/><g><path d="M37 158 v-13 m0 6 q-10 -10 -12 -2 q4 8 12 5 q7 -12 13 -5 q-3 9 -13 8"/><circle cx="37" cy="141" r="3"/></g><g><path d="M278 158 v-13 m0 6 q-10 -10 -12 -2 q4 8 12 5 q7 -12 13 -5 q-3 9 -13 8"/><circle cx="278" cy="141" r="3"/></g></g></svg>';
+  return '<svg viewBox="0 0 300 180" role="img" aria-label="'+storeText('Pferd und Giraffe auf einer Blumenwiese','Horse and giraffe in a flower meadow')+'" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#172033" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">'+scene+horse+giraffe+'<path d="M8 158 Q65 148 116 158 T210 157 T292 156"/><path d="M18 158 l-5 -12 m5 12 l7 -10 m236 10 l-4 -13 m4 13 l8 -9"/><g><path d="M37 158 v-13 m0 6 q-10 -10 -12 -2 q4 8 12 5 q7 -12 13 -5 q-3 9 -13 8"/><circle cx="37" cy="141" r="3"/></g><g><path d="M278 158 v-13 m0 6 q-10 -10 -12 -2 q4 8 12 5 q7 -12 13 -5 q-3 9 -13 8"/><circle cx="278" cy="141" r="3"/></g></g></svg>';
  }
  const animals='<g fill="none" stroke="#172033" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 140 Q65 115 120 137 T288 132"/><circle cx="250" cy="34" r="14"/><path d="M28 42 Q17 23 38 24 Q49 7 63 25 Q82 23 84 42Z"/><path d="M55 108 Q50 75 83 66 Q115 58 134 81 Q146 101 124 117 Q88 131 55 108Z"/><path d="M111 83 Q124 49 142 44 Q158 39 165 55 Q165 69 149 76 L137 102"/><path d="M139 46 L133 28 L147 40 M153 46 L163 29 L165 50"/><path d="M71 113 L68 157 M91 117 L91 157 M117 112 L122 157"/><circle cx="151" cy="54" r="2"/><path d="M159 65 Q166 70 171 64"/><path d="M25 158 l-6 -12 m6 12 l8 -10 M275 158 l-4 -12 m4 12 l8 -10"/></g>';
- return '<svg viewBox="0 0 300 180" role="img" aria-label="Natuerliche Ausmalbild-Szene '+(variant+1)+'" xmlns="http://www.w3.org/2000/svg">'+(free?naturalPreviewSvg(index,variant):'<g fill="none" stroke="#172033" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">'+animals+'</g>')+'</svg>';
+ return '<svg viewBox="0 0 300 180" role="img" aria-label="'+storeText('Natürliche Ausmalbild-Szene ','Natural coloring scene ')+(variant+1)+'" xmlns="http://www.w3.org/2000/svg">'+(free?naturalPreviewSvg(index,variant):'<g fill="none" stroke="#172033" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">'+animals+'</g>')+'</svg>';
 }
 function openPreview(i){
  const b=books[i],isFree=i===0;
@@ -642,16 +646,16 @@ async function downloadPdfResponse(url,filename){
   if(!response.ok||!contentType.includes('application/pdf')){
    const payload=await response.json().catch(()=>({}));
    const attempted=Array.isArray(payload.attemptedKeys)&&payload.attemptedKeys.length?' Erwartete R2-Objekte: '+payload.attemptedKeys.join(', ')+'.':'';
-   throw new Error((payload.error||payload.message||'Der PDF-Download ist derzeit nicht verfügbar.')+attempted);
+   throw new Error((payload.error||payload.message||storeText('Der PDF-Download ist derzeit nicht verfügbar.','The PDF download is currently unavailable.'))+attempted);
   }
   const blob=await response.blob();
-  if(!blob.size)throw new Error('Die PDF-Datei ist leer. Bitte kontaktiere info@digital-future.ai.');
+  if(!blob.size)throw new Error(storeText('Die PDF-Datei ist leer. Bitte kontaktiere info@digital-future.ai.','The PDF file is empty. Please contact info@digital-future.ai.'));
   const objectUrl=URL.createObjectURL(blob);
   const link=document.createElement('a');link.href=objectUrl;link.download=filename;document.body.append(link);link.click();link.remove();
   window.setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
-  showToast('PDF-Download gestartet.');
+  showToast(storeText('PDF-Download gestartet.','PDF download started.'));
  }catch(error){
-  showToast(error&&error.message?error.message:'Download fehlgeschlagen. Bitte versuche es später erneut.');
+  showToast(error&&error.message?error.message:storeText('Download fehlgeschlagen. Bitte versuche es später erneut.','Download failed. Please try again later.'));
  }
 }
 function downloadFree(){downloadPdfResponse('/api/free-download?lang='+encodeURIComponent(lang),'mein-freundliches-pferd-und-giraffe-gratis-ausmalbuch.pdf')}
