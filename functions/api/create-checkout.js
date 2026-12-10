@@ -31,7 +31,7 @@ export async function onRequestPost({ request, env }) {
   if (consentEvidence && (consentEvidence.email !== email || consentEvidence.locale !== language || JSON.stringify(consentEvidence.bookIds) !== JSON.stringify(expectedBookIds) || consentEvidence.version !== consentVersion || consentEvidence.consent !== true)) return json({ error: "This checkout idempotency key is already associated with a different order or consent." }, 409);
   if (!consentEvidence) {
    consentEvidence = { version: consentVersion, timestamp: new Date().toISOString(), consent: true, locale: language, email, bookIds: expectedBookIds };
-   await env.ORDER_KV.put(consentKey, JSON.stringify(consentEvidence));
+   await env.ORDER_KV.put(consentKey, JSON.stringify(consentEvidence), { expirationTtl: 86400 });
   }
   const consentTimestamp = consentEvidence.timestamp;
   if (method === "paypal") {
