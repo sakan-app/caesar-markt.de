@@ -474,7 +474,7 @@ function openPreview(i){
  const b=books[i],isFree=i===0;
  const isPremium=isPremiumBook(i);const labels=isFree?(lang==='en'?['Horse & giraffe in the meadow','The friendly horse','The lovely giraffe']:['Pferd & Giraffe auf der Wiese','Das freundliche Pferd','Die liebe Giraffe']):(lang==='en'?['Nature scene','Friends in the landscape','Little details to color']:['Naturmotiv','Freunde in der Landschaft','Kleine Details zum Ausmalen']);
  const sheets=labels.map((label,n)=>'<div class="cm-natural-sheet">'+naturalPreviewSvg(i,n)+'<span class="cm-natural-caption">'+label+'</span></div>').join('');
- const storyInfo=isDreamRestaurant(i)?'<div class="cm-premium-preview"><span class="cm-premium-badge">8,99 €</span><strong>'+dreamRestaurantI18n[lang].theme+'</strong><p>'+dreamRestaurantI18n[lang].author+' · '+dreamRestaurantI18n[lang].instructions+'</p></div>':'';
+ const storyInfo=isDreamRestaurant(i)?'<div class="cm-premium-preview"><span class="cm-premium-badge">'+money(8.99)+'</span><strong>'+dreamRestaurantI18n[lang].theme+'</strong><p>'+dreamRestaurantI18n[lang].author+' · '+dreamRestaurantI18n[lang].instructions+'</p></div>':'';
  const premiumInfo=isPremium?'<div class="cm-premium-preview"><span class="cm-premium-badge">'+premiumLabel()+'</span><strong>'+storeText('Deluxe-Ausgabe · '+premiumPages[i]+' Seiten','Deluxe edition · '+premiumPages[i]+' pages')+'</strong>'+storeText('Mehr Seiten im großzügigeren Format, eine breitere Auswahl abwechslungsreicher Motive sowie zusätzliche detailreiche Ausmalillustrationen. Die Vorschau zeigt Beispielseiten.','More pages in a larger format, a wider range of varied themes and additional detailed coloring illustrations. This preview shows sample pages.')+'</div>':'';openModal(bookTitleFor(i),'<p class="muted">'+bookDescriptionFor(i)+'</p>'+storyInfo+premiumInfo+'<div class="preview-pages-grid cm-natural-preview-grid">'+sheets+'</div><p class="muted">'+storeText('Feine, klare Konturen und liebevolle Naturdetails laden zum kreativen Ausmalen ein.','Clean outlines and thoughtful nature details invite creative coloring.')+'</p><button class="btn btn-primary" id="previewAction">'+(isFree?tr('free'):tr('add'))+'</button>');
  $('previewAction').addEventListener('click',()=>{closeModal();isFree?downloadFree():addToCart(i)});
 }
@@ -515,14 +515,14 @@ async function cmLoadPaymentConfig(){
 }
 function cmCheckoutStatus(message,kind='warning'){const el=$('cmIcStatus');if(!el)return;el.textContent=message;el.dataset.kind=kind}
 function openCheckout(){
- const p=cartPricing();if(!p.paid){showToast('Bitte füge zuerst ein kostenpflichtiges Buch hinzu.');return}
+ const p=cartPricing();if(!p.paid){showToast(storeText('Bitte füge zuerst ein kostenpflichtiges Buch hinzu.','Add at least one paid book before checkout.'));return}
  const t=cmPayText(),cfg=window.CAESAR_PARENT_PAYMENTS||{};
  const entries=Object.entries(cart).filter(([,qty])=>Number(qty)>0);
  const lines=entries.map(([idx,qty])=>{const i=Number(idx),isFree=i===0,isStorybook=isDreamRestaurant(i),isPremium=!isFree&&!isStorybook&&isPremiumBook(i),unit=isFree?0:(isStorybook?8.99:(isPremium?7.99:3.99));return{index:i,qty:Number(qty),title:bookTitleFor(i)||'Malbuch',unit,isFree,isPremium,isStorybook,subtotal:Number((unit*Number(qty)).toFixed(2))}});
  const regular=Number((p.standard*3.99+p.premium*7.99+p.storybook*8.99).toFixed(2));
- const html='<div class="cm-ic-wrap"><div class="cm-ic-secure"><strong>'+cmEscapeHtml(cfg.parentEntity||'digital future')+'</strong> · Storefront: '+cmEscapeHtml(cfg.storeName||'caesar-markt.de')+'</div>'+
- '<section class="cm-ic-summary" aria-label="'+cmEscapeHtml(t.order)+'"><strong>'+t.order+'</strong><div class="cm-ic-lines">'+lines.map(x=>'<div class="cm-ic-line"><span>'+cmEscapeHtml(x.title)+' × '+x.qty+(x.isStorybook?' · Storybook':(x.isPremium?' · Premium / Deluxe':(x.isFree?' · Gratis':' · Standard')))+'</span><strong>'+money(x.subtotal)+'</strong></div>').join('')+'</div>'+
- '<div class="cm-ic-breakdown"><div class="cm-ic-line"><span>Regulärer Warenwert</span><strong>'+money(regular)+'</strong></div><div class="cm-ic-line"><span>5-für-3-Ersparnis (nur Standard)</span><strong>−'+money(p.savings)+'</strong></div><div class="cm-ic-line"><span>Standardbücher ('+p.standard+')</span><strong>'+money(p.standardTotal)+'</strong></div><div class="cm-ic-line"><span>Premium / Deluxe ('+p.premium+')</span><strong>'+money(p.premiumTotal)+'</strong></div><div class="cm-ic-total"><span>Gesamtbetrag</span><span>'+money(p.total)+'</span></div></div></section>'+
+ const html='<div class="cm-ic-wrap"><div class="cm-ic-secure"><strong>'+cmEscapeHtml(cfg.parentEntity||'digital future')+'</strong> · '+storeText('Storefront:','Storefront:')+' 'cmEscapeHtml(cfg.storeName||'caesar-markt.de')+'</div>'+
+ '<section class="cm-ic-summary" aria-label="'+cmEscapeHtml(t.order)+'"><strong>'+t.order+'</strong><div class="cm-ic-lines">'+lines.map(x=>'<div class="cm-ic-line"><span>'+cmEscapeHtml(x.title)+' × '+x.qty+(x.isStorybook?' · Storybook':(x.isPremium?' · Premium / Deluxe':(x.isFree?storeText(' · Gratis',' · Free'):storeText(' · Standard',' · Standard'))))+'</span><strong>'+money(x.subtotal)+'</strong></div>').join('')+'</div>'+
+ '<div class="cm-ic-breakdown"><div class="cm-ic-line"><span>'+storeText('Regulärer Warenwert','Regular subtotal')+'</span><strong>'+money(regular)+'</strong></div><div class="cm-ic-line"><span>'+storeText('5-für-3-Ersparnis (nur Standard)','5-for-3 savings (standard books only)')+'</span><strong>−'+money(p.savings)+'</strong></div><div class="cm-ic-line"><span>'+storeText('Standardbücher','Standard books')+' ('+p.standard+')</span><strong>'+money(p.standardTotal)+'</strong></div><div class="cm-ic-line"><span>Premium / Deluxe ('+p.premium+')</span><strong>'+money(p.premiumTotal)+'</strong></div><div class="cm-ic-total"><span>'+storeText('Gesamtbetrag','Total')+'</span><span>'+money(p.total)+'</span></div></div></section>'+
  '<div><label class="cm-ic-label" for="cmIcBuyerEmail">'+t.email+'</label><input class="cm-ic-email" id="cmIcBuyerEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required></div>'+
  '<div><span class="cm-ic-label">'+t.method+'</span><div class="cm-ic-methods" id="cmIcMethods">'+
  '<button type="button" class="cm-ic-method" data-cm-method="paypal" aria-pressed="true"><span>🅿️ PayPal<small>'+t.paypal+'</small></span><strong>›</strong></button>'+
@@ -530,9 +530,9 @@ function openCheckout(){
  '<button type="button" class="cm-ic-method" data-cm-method="mastercard" aria-pressed="false"><span>💳 Mastercard<small>'+t.card+'</small></span><strong>›</strong></button>'+
  '<button type="button" class="cm-ic-method" data-cm-method="visa" aria-pressed="false"><span>💳 Visa<small>'+t.card+'</small></span><strong>›</strong></button></div></div>'+
  '<p class="cm-ic-secure">🔒 '+t.secure+'</p><p class="notice">'+t.notice+'</p>'+
- '<label class="cm-ic-label" for="cmDigitalContentConsent"><input type="checkbox" id="cmDigitalContentConsent" name="digitalContentConsent" value="true" required> '+"Ich stimme ausdrücklich zu, dass Sie vor Ablauf der Widerrufsfrist mit der Ausführung des Vertrags (Bereitstellung des digitalen PDF-Downloads) beginnen. Mir ist bekannt, dass ich durch diese Zustimmung mit Beginn der Ausführung des Vertrags mein Widerrufsrecht verliere."+'</label>'+
+ '<label class="cm-ic-label" for="cmDigitalContentConsent"><input type="checkbox" id="cmDigitalContentConsent" name="digitalContentConsent" value="true" required> '+storeText('Ich stimme ausdrücklich zu, dass Sie vor Ablauf der Widerrufsfrist mit der Ausführung des Vertrags (Bereitstellung des digitalen PDF-Downloads) beginnen. Mir ist bekannt, dass ich durch diese Zustimmung mit Beginn der Ausführung des Vertrags mein Widerrufsrecht verliere.','I expressly agree that you may begin performing the contract (providing the digital PDF download) before the withdrawal period ends. I understand that I lose my right of withdrawal when performance of the contract begins.')+'</label>'+
  '<button type="button" class="cm-ic-submit" id="cmIcSubmit">'+t.submit+' · '+money(p.total)+'</button><div class="cm-ic-status" id="cmIcStatus" role="status" aria-live="polite"></div></div>';
- cmCheckoutMethod='paypal';openModal('⚡ Instant Checkout · digital future',html);
+ cmCheckoutMethod='paypal';openModal(storeText('⚡ Instant Checkout · digital future','⚡ Instant checkout · digital future'),html);
  document.querySelectorAll('[data-cm-method]').forEach(btn=>btn.addEventListener('click',()=>{cmCheckoutMethod=btn.dataset.cmMethod;document.querySelectorAll('[data-cm-method]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));const status=$('cmIcStatus');if(status){status.textContent='';status.removeAttribute('data-kind')}}));
  $('cmIcSubmit')?.addEventListener('click',startCaesarPayment);$('cmIcBuyerEmail')?.focus();
 }
@@ -540,14 +540,14 @@ async function startCaesarPayment(){
  const t=cmPayText(),emailEl=$('cmIcBuyerEmail'),submit=$('cmIcSubmit'),email=(emailEl?.value||'').trim();
  if(!emailEl||!emailEl.checkValidity()||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){cmCheckoutStatus(t.invalid,'error');emailEl?.focus();return}
  const consentEl=$('cmDigitalContentConsent');
- if(!consentEl||consentEl.checked!==true){cmCheckoutStatus('Bitte stimme der sofortigen Bereitstellung digitaler Inhalte ausdrücklich zu. Ohne diese Zustimmung kann der Checkout nicht gestartet werden.','error');consentEl?.focus();return}
+ if(!consentEl||consentEl.checked!==true){cmCheckoutStatus(storeText('Bitte stimme der sofortigen Bereitstellung digitaler Inhalte ausdrücklich zu. Ohne diese Zustimmung kann der Checkout nicht gestartet werden.','Please expressly agree to immediate delivery of digital content. Checkout cannot start without this consent.'),'error');consentEl?.focus();return}
  const p=cartPricing(),items=Object.entries(cart).filter(([,qty])=>Number(qty)>0).map(([idx,qty])=>({bookId:Number(idx),quantity:Number(qty)}));
  submit.disabled=true;submit.textContent=t.preparing;
  try{
   const cfg=await cmLoadPaymentConfig();
   const response=await fetch('/api/create-checkout',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({method:cmCheckoutMethod,email,items,language:lang,digitalContentConsent:true})});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||'Checkout konnte nicht gestartet werden ('+response.status+').');
+  if(!response.ok)throw new Error(data.error||storeText('Checkout konnte nicht gestartet werden (','Checkout could not be started (')+response.status+').');
   const redirectUrl=cmCheckoutMethod==='paypal'?data.approveUrl:data.url;
   let parsed;
   try{parsed=new URL(redirectUrl)}catch(_){throw new Error('Der Zahlungsanbieter hat keine gültige Weiterleitungsadresse geliefert.')}
@@ -580,7 +580,7 @@ async function verifyCaesarPaymentReturn(){
   const panel=document.createElement('section');panel.className='cm-legal-dialog';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
   const heading=document.createElement('h2');heading.textContent=t.verified+' · digital future';
   const email=document.createElement('p');email.textContent=String(data.email||'');
-  const consentRecord=document.createElement('p');consentRecord.textContent='Zustimmung zur sofortigen digitalen Bereitstellung erfasst: '+String(data.consentVersion||'')+' · '+String(data.consentTimestamp||'')+'. Diese Anzeige ist keine Vertragsbestätigung auf einem dauerhaften Datenträger.';
+  const consentRecord=document.createElement('p');consentRecord.textContent=storeText('Zustimmung zur sofortigen digitalen Bereitstellung erfasst: ','Consent to immediate digital delivery recorded: ')+String(data.consentVersion||'')+' · '+String(data.consentTimestamp||'')+storeText('. Diese Anzeige ist keine Vertragsbestätigung auf einem dauerhaften Datenträger.','. This display is not a contract confirmation on a durable medium.');
   const deliveryLanguage=Object.prototype.hasOwnProperty.call(dreamRestaurantI18n,data.language)?data.language:lang;
   const title=document.createElement('h3');title.textContent=t.books;
   const list=document.createElement('ul');let pendingCount=0;
