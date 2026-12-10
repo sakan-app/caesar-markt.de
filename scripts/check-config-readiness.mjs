@@ -41,7 +41,7 @@ const checks = [
   ["webhooks verify completed orders and send receipts", stripeWebhook.includes("verifyProviderPayment") && paypalWebhook.includes("verifyProviderPayment") && stripeWebhook.includes("sendOrderReceipt") && paypalWebhook.includes("sendOrderReceipt")],
   ["webhooks require confirmed receipt delivery before acknowledging event", stripeWebhook.includes("503") && paypalWebhook.includes("503") && stripeWebhook.includes("already_sent") && paypalWebhook.includes("already_sent")],
   ["paid and free download routes", fs.existsSync("functions/api/download-pdf.js") && fs.existsSync("functions/api/free-download.js")],
-  ["free ID 0 uses private R2 key fallbacks", ['"books/0-" + language + ".pdf"', '"books/0.pdf"', '"books/free.pdf"'].every(key => freeDownload.includes(key))],
+  ["free ID 0 is generated without an R2 dependency", freeDownload.includes("makeFreeBookPdf") && freeDownload.includes("new Response(pdf")],
   ["paid ID 30 key fallbacks", ["books/dream-restaurant-", "books/30-", "books/30.pdf", "books/dream-restaurant.pdf"].every(key => paidDownload.includes(key))],
   ["paid downloads verify payment and entitlement before storage access or generation", paidDownload.indexOf("verifyProviderPayment(env") < paidDownload.indexOf("resolvePdf(env.PDF_BUCKET") && paidDownload.indexOf("verified.bookIds.includes(bookId)") < paidDownload.indexOf("resolvePdf(env.PDF_BUCKET") && paidDownload.indexOf("verified.bookIds.includes(bookId)") < paidDownload.indexOf("makePaidBookPdf(bookId")],
   ["paid PDFs generate a valid fallback when R2 is missing", paidDownload.includes("makePaidBookPdf") && paidDownload.includes("ready_generated") && paidPdfGenerator.includes("%PDF-1.4") && paidPdfGenerator.includes("startxref")],
