@@ -10,7 +10,7 @@ Create these bindings in the Pages project for **Production** (and Preview only 
 | --- | --- | --- |
 | `PDF_BUCKET` | R2 bucket | Private paid PDF objects; do not enable public bucket access |
 | `RATE_LIMIT_KV` | KV namespace | Basic per-IP request counters for checkout, verification and downloads |
-| `ORDER_KV` | KV namespace | Webhook event replay markers (90-day TTL) |
+| `ORDER_KV` | KV namespace | Consent evidence, webhook event markers and idempotent receipt-email status |
 
 The code deliberately fails closed for checkout, payment verification and download requests when `RATE_LIMIT_KV` is missing. Webhooks fail closed when `ORDER_KV` is missing.
 
@@ -24,7 +24,7 @@ Set these as encrypted secrets or environment variables in Cloudflare Pages. Nev
 - `PAYPAL_CLIENT_ID` — PayPal REST app client ID
 - `PAYPAL_CLIENT_SECRET` — PayPal REST app secret
 - `PAYPAL_MODE` — `live` or `sandbox`
-- `PAYPAL_WEBHOOK_ID` — webhook ID from the matching PayPal app/environment
+- `PAYPAL_WEBHOOK_ID` — webhook ID from the matching PayPal app/environment\n- `RESEND_API_KEY` — Resend API key used to send purchase confirmations and receipts\n- `ORDER_EMAIL_FROM` — verified sender identity/domain configured in Resend\n- `SELLER_VAT_ID` — optional; set only if a valid USt-IdNr. is actually issued\n- `SELLER_TAX_NOTE` — optional approved tax wording; do not insert an unverified VAT rate or exemption
 
 Keep Stripe and PayPal credentials in the same environment (test/sandbox or live) as their respective webhook configuration.
 
@@ -87,8 +87,15 @@ The checkout requires an explicit, unchecked-by-default German digital-content c
 
 **Remaining hard blocker:** no mail or contract-confirmation service exists in this repository. The browser confirmation is not a durable-medium contract confirmation. Therefore the recorded consent does not, by itself, establish that the right of withdrawal has expired under § 356 Abs. 5 BGB. Do not claim that it has expired or enable live immediate digital fulfilment on that basis until a durable-medium confirmation containing the contract details and consent acknowledgement is implemented and tested. Obtain qualified German consumer-law review of the final wording and sequence.
 
-The privacy notice describes only repository-visible services and marks account-level configuration, legal transfer safeguards, retention/deletion policy and operator facts for review. The repository does not automatically delete consent records from `ORDER_KV`; the operator must define and implement a retention/deletion schedule.
+The privacy notice now describes Cloudflare Pages/Functions, R2/KV, Stripe/PayPal and conditional Resend receipt processing. The verified seller details in the notice include Akhmed Ismail Saied, digital future, Ehndorfer Str. 130, 24537 Neumünster, ismailsaed72@gmail.com, +49 1521 0933948 and Steuernummer 24/084/03381 (Finanzamt Neumünster). The personal tax identification number (IdNr.) is intentionally not exposed publicly because it is not a standard Impressum identifier and creates avoidable identity risk. No USt-IdNr. or VAT rate is assumed; optional `SELLER_VAT_ID`/`SELLER_TAX_NOTE` must only be set from verified tax advice. The registered Gewerbe wording supplied describes online trade in clothing, accessories, electronics and household goods, not explicitly digital PDF books; confirm scope with Stadt Neumünster and confirm VAT/Kleinunternehmer treatment with Finanzamt/tax adviser before launch. The repository does not automatically delete consent records from `ORDER_KV`; implement a documented retention/deletion schedule.
 
 ## Repository readiness helper
 
 Run `npm run check:readiness` for static repository consistency checks. It validates storefront SEO asset references, the 31-entry server-side book catalog (free ID 0 and paid IDs 1–30), language/key conventions, API route files, security headers, and documented Cloudflare configuration names. It does **not** inspect Cloudflare Dashboard settings, reveal or validate secrets, verify R2 object contents, contact payment providers, or certify legal compliance. A reported consent gap is a release blocker, not a passing legal control. Run `npm test` before merging; this executes the storefront syntax/catalog check, this readiness helper, and the Wrangler Pages Functions build.
+
+
+## Durable email purchase receipt
+
+When payment verification succeeds, `functions/api/verify-payment.js` attempts to send a German order confirmation and purchase receipt through Resend using `functions/_shared/order-email.js`. Configure `RESEND_API_KEY`, `ORDER_EMAIL_FROM` (verified Resend sender), and `ORDER_KV` in the same production environment. The email includes seller contact/tax details, order reference, verification date, buyer email, purchased PDF titles/IDs, total amount/currency, and the recorded consent timestamp/version. Optional `SELLER_VAT_ID` and `SELLER_TAX_NOTE` are omitted/defaulted unless configured; never set an unverified VAT ID or VAT rate.
+
+The receipt is sent from the browser-return payment-verification path, not directly from provider webhooks. Therefore it is not guaranteed if the buyer never returns to the storefront. Test successful, failed, retried and duplicate verification calls with Resend test-mode credentials. The KV sent marker plus Resend idempotency key limits duplicate sends, but KV is eventually consistent and is not an atomic lock; use Durable Objects or D1 unique transactional claims for strict concurrency. This receipt is not a substitute for tax-adviser review of statutory invoice requirements or for legal review of the § 312f/§ 356 BGB durable-medium sequence.
