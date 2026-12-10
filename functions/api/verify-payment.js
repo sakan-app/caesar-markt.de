@@ -32,10 +32,13 @@ export async function verifyProviderPayment(env, provider, identifier, capturePa
   const cart = decodeCart(session.metadata?.book_ids);
   const pricing = priceCart(cart);
   if (pricing.totalCents <= 0 || Number(session.amount_total) !== pricing.totalCents) throw new Error("Stripe amount does not match the server-calculated order.");
+  if (session.metadata?.digital_content_consent !== "true" || session.metadata?.consent_version !== "de-digital-content-consent-v1" || !session.metadata?.consent_timestamp) throw new Error("Digital-content consent evidence is missing from this Stripe session.");
   const email = String(session.customer_details?.email || session.customer_email || "").trim();
   if (!email || email.length > 254) throw new Error("Stripe session has no valid buyer email.");
   const language = ["de","ar","en","fr","es","it","tr","uk","ru","pl"].includes(String(session.metadata?.language || "").toLowerCase()) ? String(session.metadata.language).toLowerCase() : "de";
-  return { verified: true, provider, orderId: sessionId, bookIds: cart.map(x=>x.id), email, language };
+  const consentEvidence = await env.ORDER_KV?.get("consent:stripe:" + sessionId, "json");
+  if (!consentEvidence?.consent || consentEvidence.version !== session.metadata.consent_version || consentEvidence.timestamp !== session.metadata.consent_timestamp) throw new Error("The stored consent record for this Stripe session could not be verified.");
+  return { verified: true, provider, orderId: sessionId, bookIds: cart.map(x=>x.id), email, language, consentConfirmed: true, consentVersion: consentEvidence.version, consentTimestamp: consentEvidence.timestamp };
  }
  if (provider === "paypal") {
   const orderId = String(identifier || "").trim();
@@ -54,6 +57,8 @@ export async function verifyProviderPayment(env, provider, identifier, capturePa
   const lookedUpOrder = await lookup.json().catch(()=>({}));
   const order = lookup.ok ? lookedUpOrder : capture;
   if (order.status !== "COMPLETED") throw new Error("PayPal payment has not been completed.");
+  const consentEvidence = await env.ORDER_KV?.get("consent:paypal:" + orderId, "json");
+  if (!consentEvidence?.consent || consentEvidence.version !== "de-digital-content-consent-v1" || !consentEvidence.timestamp) throw new Error("The stored consent record for this PayPal order could not be verified.");
   const cart = paypalCartFromOrder(order);
   const pricing = priceCart(cart);
   const unit = order.purchase_units[0];
@@ -63,7 +68,7 @@ export async function verifyProviderPayment(env, provider, identifier, capturePa
   if (amount?.currency_code !== "EUR" || Math.round(Number(amount.value) * 100) !== pricing.totalCents) throw new Error("PayPal amount does not match the server-calculated order.");
   const email = String(order.payment_source?.paypal?.email_address || capture.payment_source?.paypal?.email_address || order.payer?.email_address || capture.payer?.email_address || "").trim();
   const language = ["de","ar","en","fr","es","it","tr","uk","ru","pl"].includes(String(unit.custom_id.split("|")[3] || "").toLowerCase()) ? String(unit.custom_id.split("|")[3]).toLowerCase() : "de";
-  return { verified: true, provider, orderId, bookIds: cart.map(x=>x.id), email, language };
+  return { verified: true, provider, orderId, bookIds: cart.map(x=>x.id), email, language, consentConfirmed: true, consentVersion: consentEvidence.version, consentTimestamp: consentEvidence.timestamp };
  }
  throw new Error("Unsupported payment provider.");
 }
