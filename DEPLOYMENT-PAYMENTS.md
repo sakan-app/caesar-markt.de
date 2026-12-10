@@ -24,7 +24,11 @@ Set these as encrypted secrets or environment variables in Cloudflare Pages. Nev
 - `PAYPAL_CLIENT_ID` — PayPal REST app client ID
 - `PAYPAL_CLIENT_SECRET` — PayPal REST app secret
 - `PAYPAL_MODE` — `live` or `sandbox`
-- `PAYPAL_WEBHOOK_ID` — webhook ID from the matching PayPal app/environment\n- `RESEND_API_KEY` — Resend API key used to send purchase confirmations and receipts\n- `ORDER_EMAIL_FROM` — verified sender identity/domain configured in Resend\n- `SELLER_VAT_ID` — optional; set only if a valid USt-IdNr. is actually issued\n- `SELLER_TAX_NOTE` — optional approved tax wording; do not insert an unverified VAT rate or exemption
+- `PAYPAL_WEBHOOK_ID` — webhook ID from the matching PayPal app/environment
+- `RESEND_API_KEY` — Resend API key used to send purchase confirmations and receipts
+- `ORDER_EMAIL_FROM` — verified sender identity/domain configured in Resend
+- `SELLER_VAT_ID` — optional; set only if a valid USt-IdNr. is actually issued
+- `SELLER_TAX_NOTE` — optional approved tax wording; do not insert an unverified VAT rate or exemption
 
 Keep Stripe and PayPal credentials in the same environment (test/sandbox or live) as their respective webhook configuration.
 
