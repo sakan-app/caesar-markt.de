@@ -45,7 +45,7 @@ const checks = [
   ["paid ID 30 key fallbacks", ["books/dream-restaurant-", "books/30-", "books/30.pdf", "books/dream-restaurant.pdf"].every(key => paidDownload.includes(key))],
   ["paid downloads verify payment and entitlement before storage access or generation", paidDownload.indexOf("verifyProviderPayment(env") < paidDownload.indexOf("resolvePdf(env.PDF_BUCKET") && paidDownload.indexOf("verified.bookIds.includes(bookId)") < paidDownload.indexOf("resolvePdf(env.PDF_BUCKET") && paidDownload.indexOf("verified.bookIds.includes(bookId)") < paidDownload.indexOf("makePaidBookPdf(bookId")],
   ["paid PDFs generate a valid fallback when R2 is missing", paidDownload.includes("makePaidBookPdf") && paidDownload.includes("ready_generated") && paidPdfGenerator.includes("%PDF-1.4") && paidPdfGenerator.includes("startxref")],
-  ["existing private R2 PDFs are preferred", paidDownload.includes("if (object) return pdfResponse(object.body") && paidDownload.includes("if (object) return json")],
+  ["existing private R2 PDFs are preferred", paidDownload.includes("if (object) return pdfResponse(object.body") && paidDownload.includes('status: object ? "ready" : "ready_generated"')],
   ["supported locale set is consistent", ["de","ar","en","fr","es","it","tr","uk","ru","pl"].every(locale => checkout.includes('"' + locale + '"') && freeDownload.includes('"' + locale + '"'))],
   ["Cloudflare bindings and provider variables documented", ["PDF_BUCKET","RATE_LIMIT_KV","ORDER_KV","STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET","PAYPAL_CLIENT_ID","PAYPAL_CLIENT_SECRET","PAYPAL_MODE","PAYPAL_WEBHOOK_ID"].every(name => docs.includes("`" + name + "`"))]
 ];
