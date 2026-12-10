@@ -19,3 +19,20 @@ for (const locale of locales) {
   }
 }
 console.log("Storefront JavaScript syntax and 310 localized book descriptions OK");
+
+const storefront = html.match(/const bookTitlesEn=\[([\s\S]*?)\];/);
+if (!storefront) throw new Error("English book title catalog is missing");
+const englishTitles = [...storefront[1].matchAll(/'((?:[^'\\\\]|\\\\.)*)'/g)].map(match => match[1]);
+if (englishTitles.length !== 30 || englishTitles.some(title => !title.trim())) {
+  throw new Error("English catalog must include 30 non-empty titles plus the separately localized storybook");
+}
+if (!html.includes("lang==='en'?(bookTitlesEn[i]") || !html.includes("bookTitleFor(index)") || !html.includes("host.dataset.renderedCount=String(filtered.length)") || !html.includes("host.dataset.catalogTotal=String(books.length)")) {
+  throw new Error("Catalog rendering must use localized titles and expose rendered/total counts");
+}
+if (!html.includes("localStorage.setItem('caesar-markt-language',lang)") || !html.includes("new URLSearchParams(location.search).get('lang')") || !html.includes("setLanguage(preferredLanguage")) {
+  throw new Error("Language selection must persist and restore URL/local preference without hard-coded German reset");
+}
+if (!html.includes("Holiday offer: buy 5 standard books") || !html.includes("document.documentElement.lang=lang==='en'?'en-GB':lang")) {
+  throw new Error("English page metadata/banner localization is incomplete");
+}
+console.log("English catalog titles, persistent language state and 31-book rendering guards OK");
