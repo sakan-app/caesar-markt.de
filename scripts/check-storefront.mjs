@@ -36,3 +36,17 @@ if (!html.includes("Holiday offer: buy 5 standard books") || !html.includes("doc
   throw new Error("English page metadata/banner localization is incomplete");
 }
 console.log("English catalog titles, persistent language state and 31-book rendering guards OK");
+
+const bookCatalog = html.match(/const books=\[([\s\S]*?)\];\s*const freeBook/);
+if (!bookCatalog || (bookCatalog[1].match(/\['/g) || []).length !== 31) {
+  throw new Error("Storefront catalog must contain exactly 31 book records (free ID 0 and paid IDs 1–30)");
+}
+const heroTargets = html.match(/const heroBookTargets=\[([^\]]+)\]/);
+const heroSlides = html.match(/const slides=\[([\s\S]*?)\];\s*const heroBookTargets/);
+if (!heroTargets || !heroSlides || heroTargets[1].split(",").length !== 20 || (heroSlides[1].match(/\['/g) || []).length !== 20) {
+  throw new Error("Hero carousel must contain 20 slides and 20 corresponding catalog targets");
+}
+if (!html.includes('<option value="en">🇬🇧 English</option>')) {
+  throw new Error("English language selector option is missing");
+}
+console.log("31 catalog records and 20 hero slide targets verified");
