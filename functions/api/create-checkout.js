@@ -11,6 +11,9 @@ export async function onRequestPost({ request, env }) {
   const body = await readJson(request);
   const method = String(body.method || "").toLowerCase();
   if (!["paypal", "stripe", "mastercard", "visa"].includes(method)) return json({ error: "Unsupported payment method." }, 400);
+  if (body.digitalContentConsent !== true) return json({ error: "Explicit consent to immediate digital delivery is required." }, 400);
+  if (!env.ORDER_KV) return json({ error: "ORDER_KV binding is required to record digital-content consent." }, 503);
+  const consentVersion = "de-digital-content-consent-v1";
   const email = parseEmail(body.email);
   const cart = normalizeCart(body);
   const pricing = priceCart(cart);
@@ -22,6 +25,15 @@ export async function onRequestPost({ request, env }) {
   const stableInput = method + "|" + email.toLowerCase() + "|" + cartMetadata + "|" + Math.floor(Date.now() / 600000);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(requestKey || stableInput));
   const idempotencyKey = Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,32);
+  const consentKey = "checkout-consent:" + method + ":" + idempotencyKey;
+  const expectedBookIds = cart.map(x=>x.id);
+  let consentEvidence = await env.ORDER_KV.get(consentKey, "json");
+  if (consentEvidence && (consentEvidence.email !== email || consentEvidence.locale !== language || JSON.stringify(consentEvidence.bookIds) !== JSON.stringify(expectedBookIds) || consentEvidence.version !== consentVersion || consentEvidence.consent !== true)) return json({ error: "This checkout idempotency key is already associated with a different order or consent." }, 409);
+  if (!consentEvidence) {
+   consentEvidence = { version: consentVersion, timestamp: new Date().toISOString(), consent: true, locale: language, email, bookIds: expectedBookIds };
+   await env.ORDER_KV.put(consentKey, JSON.stringify(consentEvidence), { expirationTtl: 86400 });
+  }
+  const consentTimestamp = consentEvidence.timestamp;
   if (method === "paypal") {
    const { token, base } = await paypalToken(env);
    const itemLines = cart.filter(x => x.id !== 0).map(({id, quantity}) => ({
@@ -38,6 +50,7 @@ export async function onRequestPost({ request, env }) {
     intent: "CAPTURE",
     purchase_units: [{
      custom_id: "caesar-markt.de|digital future|" + cart.map(x=>x.id).join(",") + "|" + language,
+     invoice_id: "cm-consent-v1-" + String(Date.parse(consentTimestamp)) + "-" + idempotencyKey.slice(0,20),
      description: "Digital coloring books from caesar-markt.de",
      amount: { currency_code: "EUR", value: money(pricing.totalCents), breakdown },
      items: itemLines
@@ -60,6 +73,7 @@ export async function onRequestPost({ request, env }) {
    if (!response.ok || !data.id) return json({ error: "PayPal could not create the order. Please try again later." }, 502);
    const approval = (data.links || []).find(x => x.rel === "approve" || x.rel === "payer-action");
    if (!approval?.href || !/^https:\/\//i.test(approval.href)) return json({ error: "PayPal did not return a secure approval URL." }, 502);
+   await env.ORDER_KV.put("consent:paypal:" + data.id, JSON.stringify({ ...consentEvidence, orderId: data.id, provider: "paypal" }));
    return json({ orderId: data.id, approveUrl: approval.href });
   }
   if (!env.STRIPE_SECRET_KEY) return json({ error: "Stripe server credentials are not configured." }, 503);
@@ -72,7 +86,11 @@ export async function onRequestPost({ request, env }) {
    ["metadata[parent_entity]", "digital future"],
    ["metadata[store]", "caesar-markt.de"],
    ["metadata[book_ids]", cartMetadata],
-   ["metadata[language]", language]
+   ["metadata[language]", language],
+   ["metadata[digital_content_consent]", "true"],
+   ["metadata[consent_version]", consentVersion],
+   ["metadata[consent_timestamp]", consentTimestamp],
+   ["metadata[consent_locale]", language]
   ];
   let lineIndex = 0;
   if (pricing.standardCents > 0) {
@@ -110,6 +128,7 @@ export async function onRequestPost({ request, env }) {
    if (!response.ok || !data.id || !data.url) throw new Error(data?.error?.message || "Stripe could not create the Checkout Session.");
    return data;
   });
+  await env.ORDER_KV.put("consent:stripe:" + session.id, JSON.stringify({ ...consentEvidence, orderId: session.id, provider: "stripe" }));
   return json({ sessionId: session.id, url: session.url });
  } catch (error) {
   const message = error.message || "Checkout could not be created.";
