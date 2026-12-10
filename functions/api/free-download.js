@@ -17,7 +17,7 @@ function makeFreeBookPdf(language) {
  };
  // PDF's built-in Helvetica fonts cover the Latin editions. Keep all PDF
  // drawing commands ASCII-safe; non-Latin editions use the English fallback.
- const text = labels[language] || labels.en;
+ const text = ["de","en","fr","es","it","tr","pl"].includes(language) ? labels[language] : labels.en;
  const safe = value => String(value).normalize("NFKD").replace(/[^\x20-\x7E]/g,"").replace(/[\\()]/g," ").slice(0,100);
  const pages = [
   "BT /F1 24 Tf 72 735 Td ("+safe(text[0])+") Tj /F1 14 Tf 0 -30 Td ("+safe(text[1])+") Tj ET\n"+
