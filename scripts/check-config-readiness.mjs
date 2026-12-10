@@ -5,7 +5,7 @@ const requiredFiles = [
   "index.html", "functions/_middleware.js", "functions/_shared/payments.js",
   "functions/api/create-checkout.js", "functions/api/verify-payment.js",
   "functions/api/webhooks/stripe.js", "functions/api/webhooks/paypal.js",
-  "functions/api/download-pdf.js", "functions/api/free-download.js",
+  "functions/api/download-pdf.js", "functions/api/free-download.js", "functions/_shared/paid-pdf.js",
   "robots.txt", "sitemap.xml", "llms.txt", "logo.svg", "og-image.svg",
   "DEPLOYMENT-PAYMENTS.md"
 ];
@@ -20,6 +20,7 @@ const stripeWebhook = read("functions/api/webhooks/stripe.js");
 const paypalWebhook = read("functions/api/webhooks/paypal.js");
 const freeDownload = read("functions/api/free-download.js");
 const paidDownload = read("functions/api/download-pdf.js");
+const paidPdfGenerator = read("functions/_shared/paid-pdf.js");
 const middleware = read("functions/_middleware.js");
 const robots = read("robots.txt");
 const sitemap = read("sitemap.xml");
@@ -42,6 +43,9 @@ const checks = [
   ["paid and free download routes", fs.existsSync("functions/api/download-pdf.js") && fs.existsSync("functions/api/free-download.js")],
   ["free ID 0 uses private R2 key fallbacks", ['"books/0-" + language + ".pdf"', '"books/0.pdf"', '"books/free.pdf"'].every(key => freeDownload.includes(key))],
   ["paid ID 30 key fallbacks", ["books/dream-restaurant-", "books/30-", "books/30.pdf", "books/dream-restaurant.pdf"].every(key => paidDownload.includes(key))],
+  ["paid downloads verify payment and entitlement before storage access or generation", paidDownload.indexOf("verifyProviderPayment(env") < paidDownload.indexOf("resolvePdf(env.PDF_BUCKET") && paidDownload.indexOf("verified.bookIds.includes(bookId)") < paidDownload.indexOf("resolvePdf(env.PDF_BUCKET") && paidDownload.indexOf("verified.bookIds.includes(bookId)") < paidDownload.indexOf("makePaidBookPdf")],
+  ["paid PDFs generate a valid fallback when R2 is missing", paidDownload.includes("makePaidBookPdf") && paidDownload.includes("ready_generated") && paidPdfGenerator.includes("%PDF-1.4") && paidPdfGenerator.includes("startxref")],
+  ["existing private R2 PDFs are preferred", paidDownload.includes("if (object) return pdfResponse(object.body") && paidDownload.includes("if (object) return json")],
   ["supported locale set is consistent", ["de","ar","en","fr","es","it","tr","uk","ru","pl"].every(locale => checkout.includes('"' + locale + '"') && freeDownload.includes('"' + locale + '"'))],
   ["Cloudflare bindings and provider variables documented", ["PDF_BUCKET","RATE_LIMIT_KV","ORDER_KV","STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET","PAYPAL_CLIENT_ID","PAYPAL_CLIENT_SECRET","PAYPAL_MODE","PAYPAL_WEBHOOK_ID"].every(name => docs.includes("`" + name + "`"))]
 ];
