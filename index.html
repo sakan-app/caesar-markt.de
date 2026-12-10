@@ -664,7 +664,7 @@ $('language').addEventListener('change',e=>setLanguage(e.target.value));$('searc
 (function addStoreStructuredData(){
  const baseUrl='https://caesar-markt.de/';
  const graph=[
-  {'@type':'Organization','@id':baseUrl+'#organization','name':'Caesar Markt','url':baseUrl,'logo':baseUrl+'og-image.svg'},
+  {'@type':'Organization','@id':baseUrl+'#organization','name':'Caesar Markt','url':baseUrl,'logo':baseUrl+'logo.svg'},
   {'@type':'WebSite','@id':baseUrl+'#website','url':baseUrl,'name':'Caesar Markt','inLanguage':['de','ar','en','fr','es','it','tr','uk','ru','pl'],'publisher':{'@id':baseUrl+'#organization'}},
   {'@type':'ItemList','@id':baseUrl+'#book-catalog','name':'Caesar Markt digital coloring and storybook catalog','numberOfItems':books.length,'itemListElement':books.map((book,index)=>({
    '@type':'ListItem','position':index+1,'item':{
