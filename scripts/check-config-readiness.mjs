@@ -70,16 +70,19 @@ if (consentChecks.some(([, passed]) => !passed)) process.exitCode = 1;
 const orderEmail = read("functions/_shared/order-email.js");
 const emailChecks = [
   ["Resend helper is wired into verification and both signed webhooks", verify.includes("sendOrderReceipt(env, result)") && stripeWebhook.includes("sendOrderReceipt(env, order)") && paypalWebhook.includes("sendOrderReceipt(env, order)")],
-  ["verified seller identity and contact appear in legal notice", html.includes("Akhmed Ismail Saied") && html.includes("digital future") && html.includes("Ehndorfer Str. 130") && html.includes("ismailsaed72@gmail.com") && html.includes("+49 1521 0933948")],
+  ["verified seller identity and contact appear in legal notice", html.includes("Akhmed Ismail Saied") && html.includes("digital future") && html.includes("Ehndorfer Str. 130") && html.includes("info@digital-future.ai") && html.includes("+49 1521 0933948")],
   ["business tax number and office are recorded without invented VAT ID", html.includes("24/084/03381") && html.includes("Finanzamt Neumünster") && !html.includes("54420817435") && !html.includes("DE123456789")],
   ["registered trade scope and digital PDF scope mismatch is disclosed", html.includes("digitale PDF-Bücher") && html.includes("gewerberechtlich erfasst")],
   ["Resend email helper is wired into successful payment verification", verify.includes('sendOrderReceipt(env, result)') && orderEmail.includes("https://api.resend.com/emails")],
   ["receipt includes order, products, quantities, amount, seller and consent evidence", ["order.orderId","order.bookIds","order.amountCents","consentTimestamp","consentVersion","SELLER.taxNumber","purchasedItems","Menge:"].every(value => orderEmail.includes(value)) && verify.includes("items: cart")],
-  ["receipt delivery is guarded by configuration and idempotency", orderEmail.includes("RESEND_API_KEY") && orderEmail.includes("ORDER_EMAIL_FROM") && orderEmail.includes("receipt-email:") && orderEmail.includes("Idempotency-Key")],
+  ["receipt delivery is guarded by configuration and idempotency", orderEmail.includes("RESEND_API_KEY") && orderEmail.includes("ORDER_EMAIL_FROM") && orderEmail.includes("DEFAULT_ORDER_EMAIL_FROM") && orderEmail.includes("info@digital-future.ai") && orderEmail.includes("reply_to: SELLER.email") && orderEmail.includes("receipt-email:") && orderEmail.includes("Idempotency-Key")],
   ["optional VAT overrides are supported without defaulting an ID or rate", orderEmail.includes("env.SELLER_VAT_ID") && orderEmail.includes("env.SELLER_TAX_NOTE") && docs.includes("`SELLER_VAT_ID`") && docs.includes("`SELLER_TAX_NOTE`")],
   ["Google Search Console verification variable is documented", docs.includes("`GOOGLE_SITE_VERIFICATION`")],
-  ["receipt delivery requirements and non-atomic KV limitation are documented", docs.includes("`RESEND_API_KEY`") && docs.includes("`ORDER_EMAIL_FROM`") && docs.includes("not an atomic lock")],
-  ["IdNr is not exposed in public legal notice or receipt", !html.includes("54420817435") && !orderEmail.includes("54420817435")]
+  ["receipt delivery requirements and non-atomic KV limitation are documented", docs.includes("`RESEND_API_KEY`") && docs.includes("`ORDER_EMAIL_FROM`") && docs.includes("info@digital-future.ai") && docs.includes("imaps.udag.de") && docs.includes("smtps.udag.de") && docs.includes("SPF") && docs.includes("DKIM") && docs.includes("not an atomic lock")],
+  ["IdNr is not exposed in public legal notice or receipt", !html.includes("54420817435") && !orderEmail.includes("54420817435")],
+  ["sole seller email is info@digital-future.ai across receipt and legal contact", orderEmail.includes('email: SELLER_EMAIL') && [...html.matchAll(/mailto:([^"'?]+)/g)].length > 0 && [...html.matchAll(/mailto:([^"'?]+)/g)].every(match => match[1] === "info@digital-future.ai") && !orderEmail.includes("mailto:")],
+  ["receipt sender defaults to and enforces the sole seller address with Reply-To", orderEmail.includes('DEFAULT_ORDER_EMAIL_FROM = "Caesar Markt <info@digital-future.ai>"') && orderEmail.includes("reply_to: SELLER.email") && orderEmail.includes("ORDER_EMAIL_FROM must use info@digital-future.ai exclusively")],
+  ["Resend DNS and existing mail-client setup are documented", docs.includes("digital-future.ai") && docs.includes("caesar-markt.de") && docs.includes("SPF") && docs.includes("DKIM") && docs.includes("imaps.udag.de") && docs.includes("smtps.udag.de")]
 ];
 for (const [label, passed] of emailChecks) console.log((passed ? "PASS " : "FAIL ") + label);
 if (emailChecks.some(([, passed]) => !passed)) process.exitCode = 1;

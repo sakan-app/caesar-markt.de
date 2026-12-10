@@ -26,12 +26,21 @@ Set these as encrypted secrets or environment variables in Cloudflare Pages. Nev
 - `PAYPAL_MODE` — `live` or `sandbox`
 - `PAYPAL_WEBHOOK_ID` — webhook ID from the matching PayPal app/environment
 - `RESEND_API_KEY` — Resend API key used to send purchase confirmations and receipts
-- `ORDER_EMAIL_FROM` — verified sender identity/domain configured in Resend
+- `ORDER_EMAIL_FROM` — optional override; default and required sole sender is `Caesar Markt <info@digital-future.ai>`; Reply-To and seller receipt/invoice contact are also `info@digital-future.ai`
 - `GOOGLE_SITE_VERIFICATION` — Search Console HTML verification token, if using meta-tag verification
 - `SELLER_VAT_ID` — optional; set only if a valid USt-IdNr. is actually issued
 - `SELLER_TAX_NOTE` — optional approved tax wording; do not insert an unverified VAT rate or exemption
 
 Keep Stripe and PayPal credentials in the same environment (test/sandbox or live) as their respective webhook configuration.
+
+
+### Resend sender-domain and mailbox setup
+
+Use **only** `info@digital-future.ai` for the seller's email contact, receipt/invoice contact, sender and Reply-To. The application defaults `ORDER_EMAIL_FROM` to `Caesar Markt <info@digital-future.ai>` and rejects a different sender address. The buyer's own address remains the message recipient.
+
+In Resend, add and verify **`digital-future.ai`** (preferred) or **`caesar-markt.de`** as a sending domain. Publish the exact DNS records Resend generates for that domain, including its **DKIM** record(s) and **SPF** authorization. Check the existing DNS zone before editing SPF: keep a single SPF TXT policy and merge the Resend include/mechanism into the existing policy if one already exists; do not create competing SPF records. Wait until Resend reports the domain as verified, then send a test message and confirm delivery, sender display and Reply-To. Set Cloudflare Pages Production secret `RESEND_API_KEY`; set `ORDER_EMAIL_FROM` to `Caesar Markt <info@digital-future.ai>` or leave it unset to use the code default. Redeploy after changing Pages settings.
+
+The mailbox client configuration is separate from Resend's API sending. For the `info@digital-future.ai` mailbox, retain the existing mail-client hosts: incoming IMAP over TLS at `imaps.udag.de` and outgoing SMTP over TLS at `smtps.udag.de`. Use the mailbox provider's current documented ports and authentication settings; credentials belong only in the mail client/provider vault, never in this repository or Cloudflare application variables. The application sends via the Resend HTTPS API and does not need SMTP/IMAP credentials.
 
 ## Uploading paid PDFs to R2
 
@@ -92,7 +101,7 @@ The checkout requires an explicit, unchecked-by-default German digital-content c
 
 **Legal release gate:** the shared Resend receipt includes the order details and recorded digital-content consent timestamp/version, and is attempted from both verified payment webhooks and browser-return verification. It is only delivered if the production sender is configured and the provider accepts the email; webhook retries are requested on failed/unconfigured receipt delivery. The browser confirmation alone is not a durable-medium confirmation. Test actual receipt delivery and obtain German/EU consumer-law approval of the complete § 312f/§ 356 Abs. 5 BGB sequence before asserting that a withdrawal right has expired or enabling immediate fulfilment on that basis.
 
-The privacy notice now describes Cloudflare Pages/Functions, R2/KV, Stripe/PayPal and conditional Resend receipt processing. The verified seller details in the notice include Akhmed Ismail Saied, digital future, Ehndorfer Str. 130, 24537 Neumünster, ismailsaed72@gmail.com, +49 1521 0933948 and Steuernummer 24/084/03381 (Finanzamt Neumünster). The personal tax identification number (IdNr.) is intentionally not exposed publicly because it is not a standard Impressum identifier and creates avoidable identity risk. No USt-IdNr. or VAT rate is assumed; optional `SELLER_VAT_ID`/`SELLER_TAX_NOTE` must only be set from verified tax advice. The registered Gewerbe wording supplied describes online trade in clothing, accessories, electronics and household goods, not explicitly digital PDF books; confirm scope with Stadt Neumünster and confirm VAT/Kleinunternehmer treatment with Finanzamt/tax adviser before launch. The repository does not automatically delete consent records from `ORDER_KV`; implement a documented retention/deletion schedule.
+The privacy notice now describes Cloudflare Pages/Functions, R2/KV, Stripe/PayPal and conditional Resend receipt processing. The verified seller details in the notice include Akhmed Ismail Saied, digital future, Ehndorfer Str. 130, 24537 Neumünster, info@digital-future.ai, +49 1521 0933948 and Steuernummer 24/084/03381 (Finanzamt Neumünster). The personal tax identification number (IdNr.) is intentionally not exposed publicly because it is not a standard Impressum identifier and creates avoidable identity risk. No USt-IdNr. or VAT rate is assumed; optional `SELLER_VAT_ID`/`SELLER_TAX_NOTE` must only be set from verified tax advice. The registered Gewerbe wording supplied describes online trade in clothing, accessories, electronics and household goods, not explicitly digital PDF books; confirm scope with Stadt Neumünster and confirm VAT/Kleinunternehmer treatment with Finanzamt/tax adviser before launch. The repository does not automatically delete consent records from `ORDER_KV`; implement a documented retention/deletion schedule.
 
 ## Repository readiness helper
 
