@@ -78,3 +78,16 @@ Webhooks verify authenticity and record event IDs; they do not themselves create
 7. Run real low-value transactions only after test-mode verification, then verify refunds and operational recovery procedures.
 
 **Current repository state:** code routes are present, but this repository has not been given the R2 bucket, KV namespaces, production secrets, provider webhook IDs, or the paid PDF assets. No live payment, webhook delivery, production binding or deployment has been verified.
+
+
+## Draft wording and checkout consent release gate
+
+The legal modal in the storefront contains a clearly marked, non-operative draft for immediate digital delivery in German and an English working translation. It is a review aid only: it is not approved legal wording, a withdrawal notice, or a functioning consent mechanism. Do not rely on it for consumer sales.
+
+**Implementation status:** the checkout currently has no separate affirmative immediate-performance consent, no recorded consent evidence, and no durable-medium confirmation workflow. No consent checkbox has been added as a visual-only control because an unchecked/unrecorded checkbox would falsely imply legal protection.
+
+Before paid sales, qualified German/EU consumer-law counsel must approve the exact notice, consent wording, confirmation wording and sequence. Then implement a separate, unticked required control in checkout and persist the accepted wording version, locale, timestamp, order reference and consent state server-side; send the required confirmation to the buyer on a durable medium. Keep it separate from general terms acceptance. Test that checkout cannot proceed without it and that the evidence survives webhook retries and order support workflows.
+
+## Repository readiness helper
+
+Run `npm run check:readiness` for static repository consistency checks. It validates storefront SEO asset references, the 31-entry server-side book catalog (free ID 0 and paid IDs 1–30), language/key conventions, API route files, security headers, and documented Cloudflare configuration names. It does **not** inspect Cloudflare Dashboard settings, reveal or validate secrets, verify R2 object contents, contact payment providers, or certify legal compliance. A reported consent gap is a release blocker, not a passing legal control.
