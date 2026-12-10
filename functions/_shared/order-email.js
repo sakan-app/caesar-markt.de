@@ -28,12 +28,14 @@ export async function sendOrderReceipt(env, order) {
  const createdAt = order.createdAt || new Date().toISOString();
  const consentTimestamp = order.consentTimestamp;
  const version = order.consentVersion || CONSENT_VERSION;
- const lines = order.bookIds.map(id => {
+ const purchasedItems = Array.isArray(order.items) && order.items.length ? order.items : order.bookIds.map(id => ({ id, quantity: 1 }));
+ const lines = purchasedItems.map(({ id, quantity }) => {
   const title = BOOK_TITLES[id] || ("Book " + id);
-  return { id, title, quantity: 1 };
+  const safeQuantity = Number.isInteger(quantity) && quantity > 0 ? quantity : 1;
+  return { id, title, quantity: safeQuantity };
  });
- const itemsText = lines.map(item => item.title + " (ID " + item.id + ")").join("\n");
- const itemsHtml = lines.map(item => "<li>" + escapeHtml(item.title) + " (ID " + item.id + ")</li>").join("");
+ const itemsText = lines.map(item => item.title + " (ID " + item.id + ") — Menge: " + item.quantity).join("\n");
+ const itemsHtml = lines.map(item => "<li>" + escapeHtml(item.title) + " (ID " + item.id + ") — Menge: " + item.quantity + "</li>").join("");
  const taxNote = String(env.SELLER_TAX_NOTE || "Es wurde keine Umsatzsteuer-Identifikationsnummer angegeben. Die umsatzsteuerliche Behandlung richtet sich nach dem tatsächlichen steuerlichen Status des Verkäufers.").trim();
  const vatId = String(env.SELLER_VAT_ID || "").trim();
  const subject = "Bestellbestätigung und Kaufbeleg – " + order.orderId;

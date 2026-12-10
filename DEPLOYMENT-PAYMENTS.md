@@ -24,7 +24,12 @@ Set these as encrypted secrets or environment variables in Cloudflare Pages. Nev
 - `PAYPAL_CLIENT_ID` — PayPal REST app client ID
 - `PAYPAL_CLIENT_SECRET` — PayPal REST app secret
 - `PAYPAL_MODE` — `live` or `sandbox`
-- `PAYPAL_WEBHOOK_ID` — webhook ID from the matching PayPal app/environment\n- `RESEND_API_KEY` — Resend API key used to send purchase confirmations and receipts\n- `ORDER_EMAIL_FROM` — verified sender identity/domain configured in Resend\n- `SELLER_VAT_ID` — optional; set only if a valid USt-IdNr. is actually issued\n- `SELLER_TAX_NOTE` — optional approved tax wording; do not insert an unverified VAT rate or exemption
+- `PAYPAL_WEBHOOK_ID` — webhook ID from the matching PayPal app/environment
+- `RESEND_API_KEY` — Resend API key used to send purchase confirmations and receipts
+- `ORDER_EMAIL_FROM` — verified sender identity/domain configured in Resend
+- `GOOGLE_SITE_VERIFICATION` — Search Console HTML verification token, if using meta-tag verification
+- `SELLER_VAT_ID` — optional; set only if a valid USt-IdNr. is actually issued
+- `SELLER_TAX_NOTE` — optional approved tax wording; do not insert an unverified VAT rate or exemption
 
 Keep Stripe and PayPal credentials in the same environment (test/sandbox or live) as their respective webhook configuration.
 
@@ -64,7 +69,7 @@ Both webhook routes verify provider authenticity, independently re-check the com
 ## Additional release gates (not provided by the payment code)
 
 - The checkout now requires a separate, unchecked-by-default German digital-content consent checkbox. The client checks it before sending the request; `functions/api/create-checkout.js` independently rejects anything other than boolean `true`. A server-generated ISO timestamp, version, locale, buyer email and purchased book IDs are persisted in `ORDER_KV` without a KV TTL; Stripe also receives the consent flag/version/timestamp/locale in Checkout Session metadata. `functions/api/verify-payment.js` checks the provider evidence and KV record before confirming a paid order. The post-payment browser view displays the consent evidence.
-- **Still a hard legal release blocker:** this repository does not send the buyer a contract confirmation on a durable medium (for example, an email containing the contract and consent/knowledge acknowledgement) as required for the § 356 Abs. 5 BGB sequence via § 312f BGB. The browser confirmation is not a durable-medium confirmation. Do not represent the withdrawal right as expired or enable live immediate fulfilment on that basis until durable-medium confirmation is implemented and tested and German/EU consumer-law counsel approves the complete sequence.
+- **Legal release gate:** the shared Resend receipt includes the order details and recorded digital-content consent timestamp/version, and is attempted from both verified payment webhooks and browser-return verification. It is only delivered if the production sender is configured and the provider accepts the email; webhook retries are requested on failed/unconfigured receipt delivery. The browser confirmation alone is not a durable-medium confirmation. Test actual receipt delivery and obtain German/EU consumer-law approval of the complete § 312f/§ 356 Abs. 5 BGB sequence before asserting that a withdrawal right has expired or enabling immediate fulfilment on that basis.
 - The legal modal now contains store-specific German draft wording for digital-content withdrawal, privacy, digital product terms and operator details. It is not a legal opinion: the operator must verify actual Cloudflare/Stripe/PayPal account configuration, retention and deletion schedule, cross-border transfer safeguards, tax status, Gewerbe scope and all legal details with qualified advisers before publication.
 - This code does not provide an order ledger, automatic PDF fulfilment, refunds/disputes processing or reconciliation. Establish documented operational handling and monitoring before accepting live orders.
 
