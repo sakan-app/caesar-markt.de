@@ -607,7 +607,7 @@ async function verifyCaesarPaymentReturn(){
    const check=await fetch('/api/download-pdf?'+query.toString(),{credentials:'same-origin',cache:'no-store'});
    const availability=await check.json().catch(()=>({}));
    if(check.ok&&availability.ready===true){
-    const link=document.createElement('a');const downloadQuery=new URLSearchParams(query);downloadQuery.delete('check');link.href='/api/download-pdf?'+downloadQuery.toString();link.textContent=t.download;li.append(link);
+    const link=document.createElement('a');const downloadQuery=new URLSearchParams(query);downloadQuery.delete('check');link.href='/api/download-pdf?'+downloadQuery.toString();link.textContent=t.download;li.append(link);downloadPdfResponse(link.href,'caesar-markt-book-'+id+'.pdf');
    }else{pendingCount++;const pending=document.createElement('span');pending.className='muted';pending.textContent=availability.message||availability.error||t.pending;li.append(pending)}
    list.append(li);
   }
