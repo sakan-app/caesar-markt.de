@@ -26,12 +26,21 @@ Set these as encrypted secrets or environment variables in Cloudflare Pages. Nev
 - `PAYPAL_MODE` — `live` or `sandbox`
 - `PAYPAL_WEBHOOK_ID` — webhook ID from the matching PayPal app/environment
 - `RESEND_API_KEY` — Resend API key used to send purchase confirmations and receipts
-- `ORDER_EMAIL_FROM` — verified sender identity/domain configured in Resend
+- `ORDER_EMAIL_FROM` — optional override; default and required sole sender is `Caesar Markt <info@digital-future.ai>`; Reply-To and seller receipt/invoice contact are also `info@digital-future.ai`
 - `GOOGLE_SITE_VERIFICATION` — Search Console HTML verification token, if using meta-tag verification
 - `SELLER_VAT_ID` — optional; set only if a valid USt-IdNr. is actually issued
 - `SELLER_TAX_NOTE` — optional approved tax wording; do not insert an unverified VAT rate or exemption
 
 Keep Stripe and PayPal credentials in the same environment (test/sandbox or live) as their respective webhook configuration.
+
+
+### Resend sender-domain and mailbox setup
+
+Use **only** `info@digital-future.ai` for the seller's email contact, receipt/invoice contact, sender and Reply-To. The application defaults `ORDER_EMAIL_FROM` to `Caesar Markt <info@digital-future.ai>` and rejects a different sender address. The buyer's own address remains the message recipient.
+
+In Resend, add and verify **`digital-future.ai`** (preferred) or **`caesar-markt.de`** as a sending domain. Publish the exact DNS records Resend generates for that domain, including its **DKIM** record(s) and **SPF** authorization. Check the existing DNS zone before editing SPF: keep a single SPF TXT policy and merge the Resend include/mechanism into the existing policy if one already exists; do not create competing SPF records. Wait until Resend reports the domain as verified, then send a test message and confirm delivery, sender display and Reply-To. Set Cloudflare Pages Production secret `RESEND_API_KEY`; set `ORDER_EMAIL_FROM` to `Caesar Markt <info@digital-future.ai>` or leave it unset to use the code default. Redeploy after changing Pages settings.
+
+The mailbox client configuration is separate from Resend's API sending. For the `info@digital-future.ai` mailbox, retain the existing mail-client hosts: incoming IMAP over TLS at `imaps.udag.de` and outgoing SMTP over TLS at `smtps.udag.de`. Use the mailbox provider's current documented ports and authentication settings; credentials belong only in the mail client/provider vault, never in this repository or Cloudflare application variables. The application sends via the Resend HTTPS API and does not need SMTP/IMAP credentials.
 
 ## Uploading paid PDFs to R2
 
