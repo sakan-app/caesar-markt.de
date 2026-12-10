@@ -58,7 +58,7 @@ export async function verifyProviderPayment(env, provider, identifier, capturePa
   const order = lookup.ok ? lookedUpOrder : capture;
   if (order.status !== "COMPLETED") throw new Error("PayPal payment has not been completed.");
   const unitForConsent = lookedUpOrder.purchase_units?.[0] || capture.purchase_units?.[0];
-  const invoiceMatch = /^cm-consent-v1-(\\d{13})-[a-f0-9]{20}$/.exec(String(unitForConsent?.invoice_id || ""));
+  const invoiceMatch = /^cm-consent-v1-(\d{13})-[a-f0-9]{20}$/.exec(String(unitForConsent?.invoice_id || ""));
   if (!invoiceMatch) throw new Error("PayPal order is missing its digital-content consent metadata.");
   const consentEvidence = await env.ORDER_KV?.get("consent:paypal:" + orderId, "json");
   if (!consentEvidence?.consent || consentEvidence.version !== "de-digital-content-consent-v1" || Date.parse(consentEvidence.timestamp) !== Number(invoiceMatch[1]) || consentEvidence.orderId !== orderId) throw new Error("The stored consent record for this PayPal order could not be verified.");
