@@ -39,7 +39,7 @@ export async function verifyProviderPayment(env, provider, identifier, capturePa
   const language = ["de","ar","en","fr","es","it","tr","uk","ru","pl"].includes(String(session.metadata?.language || "").toLowerCase()) ? String(session.metadata.language).toLowerCase() : "de";
   const consentEvidence = await env.ORDER_KV?.get("consent:stripe:" + sessionId, "json");
   if (consentEvidence && (!consentEvidence.consent || consentEvidence.version !== session.metadata.consent_version || consentEvidence.timestamp !== session.metadata.consent_timestamp)) throw new Error("The stored consent record for this Stripe session does not match provider metadata.");
-  return { verified: true, provider, orderId: sessionId, bookIds: cart.map(x=>x.id), email, language, amountCents: pricing.totalCents, currency: "EUR", createdAt: session.created ? new Date(session.created * 1000).toISOString() : new Date().toISOString(), consentConfirmed: true, consentVersion: session.metadata.consent_version, consentTimestamp: session.metadata.consent_timestamp };
+  return { verified: true, provider, orderId: sessionId, bookIds: cart.map(x=>x.id), items: cart, email, language, amountCents: pricing.totalCents, currency: "EUR", createdAt: session.created ? new Date(session.created * 1000).toISOString() : new Date().toISOString(), consentConfirmed: true, consentVersion: session.metadata.consent_version, consentTimestamp: session.metadata.consent_timestamp };
  }
  if (provider === "paypal") {
   const orderId = String(identifier || "").trim();
