@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+# Private commerce and payment endpoints are not search landing pages.
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /cart/
+Disallow: /account/
+Disallow: /admin/
+
+Sitemap: https://caesar-markt.de/sitemap.xml

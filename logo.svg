@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Caesar Markt</title>
+  <rect width="64" height="64" rx="16" fill="#1E40AF"/>
+  <path d="M16 18c0-2.2 1.8-4 4-4h11v35H20c-2.2 0-4-1.8-4-4z" fill="#FFFBEB"/>
+  <path d="M48 18c0-2.2-1.8-4-4-4H33v35h11c2.2 0 4-1.8 4-4z" fill="#FEF3C7"/>
+  <circle cx="24" cy="26" r="4" fill="#E11D48"/>
+  <circle cx="40" cy="24" r="4" fill="#0D9488"/>
+  <path d="m21 38 5-6 5 5 7-8 5 9z" fill="#C9972C"/>
+  <circle cx="52" cy="14" r="7" fill="#FBBF24"/>
+</svg>

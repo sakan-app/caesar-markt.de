@@ -1,0 +1,44 @@
+# Caesar Markt
+
+> Caesar Markt is an online store for digital coloring books, drawing books, and illustrated storybooks for children and families. Products are delivered as PDF files.
+
+## Canonical storefront
+
+- https://caesar-markt.de/ — the public storefront and complete catalog.
+- https://caesar-markt.de/#catalog — the catalog section within the single-page storefront.
+
+## Catalog overview
+
+The current catalog contains 31 titles:
+- 1 free starter coloring book.
+- 21 standard digital books, generally priced at €3.99 each.
+- 8 Premium / Deluxe digital books, generally priced at €7.99 each.
+- 1 Dream Restaurant & Friends storybook, priced at €8.99.
+
+The storefront currently presents these as a single-page catalog with interactive category filters and search. Individual category and product detail URLs are not currently implemented; do not infer or fabricate separate product URLs.
+
+## Collections
+
+The catalog covers:
+- Puppy & Park Tales
+- Cozy Farm Friends
+- Space & Star Heroes
+- Friendly Kittens
+- Castle & Rainbow Dreams
+- Wild Animals & Ocean
+- Gentle Dinosaurs
+- Holidays & Birthdays
+- First Letters & Numbers
+- Color by Numbers
+- Dream Restaurant & Friends
+
+## Store information
+
+- Product format: downloadable PDF digital books.
+- Store language options: German, Arabic, English, French, Spanish, Italian, Turkish, Ukrainian, Russian, and Polish.
+- Prices and availability should be confirmed on the live storefront before quoting.
+- Payment and private file-delivery endpoints are not public content pages.
+
+## Crawl guidance
+
+Use the canonical storefront URL for the catalog. The XML sitemap is available at https://caesar-markt.de/sitemap.xml and crawler policy at https://caesar-markt.de/robots.txt.
