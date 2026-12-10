@@ -6,6 +6,7 @@
     "build": "npx --yes wrangler@latest pages functions build functions --outdir .wrangler-build",
     "check:functions": "npm run build",
     "check:storefront": "node scripts/check-storefront.mjs",
-    "test": "npm run check:storefront && npm run build"
+    "test": "npm run check:storefront && npm run check:readiness && npm run build",
+    "check:readiness": "node scripts/check-config-readiness.mjs"
   }
 }
