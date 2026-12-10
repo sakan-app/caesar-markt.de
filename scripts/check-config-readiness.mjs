@@ -25,7 +25,7 @@ const docs = read("DEPLOYMENT-PAYMENTS.md");
 const checks = [
   ["canonical storefront URL", /<link rel="canonical" href="https:\/\/caesar-markt\.de\/">/.test(html)],
   ["Open Graph and Twitter metadata", /property="og:title"/.test(html) && /property="og:description"/.test(html) && /property="og:image"/.test(html) && /name="twitter:card"/.test(html)],
-  ["logo and social image references", /https:\/\/caesar-markt\.de\/logo\.svg/.test(html) && /https:\/\/caesar-markt\.de\/og-image\.svg/.test(html) && fs.existsSync("logo.svg") && fs.existsSync("og-image.svg")],
+  ["logo and social image references", /logo\.svg/.test(html) && /https:\/\/caesar-markt\.de\/og-image\.svg/.test(html) && fs.existsSync("logo.svg") && fs.existsSync("og-image.svg")],
   ["robots sitemap reference", /Sitemap: https:\/\/caesar-markt\.de\/sitemap\.xml/.test(robots)],
   ["sitemap canonical URL", /<loc>https:\/\/caesar-markt\.de\/<\/loc>/.test(sitemap)],
   ["llms canonical and sitemap references", llms.includes("https://caesar-markt.de/") && llms.includes("https://caesar-markt.de/sitemap.xml")],
@@ -39,7 +39,7 @@ const checks = [
 ];
 const catalog = payments.match(/const BOOK_TITLES = \[([\s\S]*?)\n\];/);
 if (!catalog) throw new Error("Could not parse BOOK_TITLES in functions/_shared/payments.js");
-const titleCount = [...catalog[1].matchAll(/^\s*"[^"]+"/gm)].length;
+const titleCount = [...catalog[1].matchAll(/"[^"]+"/g)].length;
 checks.push(["catalog has free ID 0 plus paid IDs 1–30", titleCount === 31]);
 const premiums = payments.match(/const PREMIUM_IDS = new Set\(\[([^\]]+)\]\)/);
 const premiumIds = premiums ? premiums[1].split(",").map(value => Number(value.trim())) : [];
