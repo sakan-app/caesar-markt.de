@@ -27,6 +27,7 @@ Set these as encrypted secrets or environment variables in Cloudflare Pages. Nev
 - `PAYPAL_WEBHOOK_ID` — webhook ID from the matching PayPal app/environment
 - `RESEND_API_KEY` — Resend API key used to send purchase confirmations and receipts
 - `ORDER_EMAIL_FROM` — verified sender identity/domain configured in Resend
+- `GOOGLE_SITE_VERIFICATION` — Search Console HTML verification token, if using meta-tag verification
 - `SELLER_VAT_ID` — optional; set only if a valid USt-IdNr. is actually issued
 - `SELLER_TAX_NOTE` — optional approved tax wording; do not insert an unverified VAT rate or exemption
 
