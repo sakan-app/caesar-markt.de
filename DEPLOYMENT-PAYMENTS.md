@@ -58,8 +58,14 @@ Webhooks verify authenticity and record event IDs; they do not themselves create
 - The KV rate limiter is intentionally basic and approximate. Cloudflare KV is eventually consistent and read/modify/write is not atomic across concurrent requests. It is not a strict abuse-prevention or distributed-lock mechanism.
 - The KV webhook replay marker also uses a read-then-write sequence and is not an atomic uniqueness constraint. For strict production-grade replay/idempotency guarantees under concurrency, move event/order claims to a Durable Object or D1 table with a unique key and transactional insert before enabling high-volume sales.
 - The webhook handlers do not implement a full order ledger, refunds, disputes, automated email fulfilment or reconciliation. Add persistent order state and operational alerts before treating this as a complete commerce backend.
-- The repository includes a Cloudflare Pages `_headers` file with HSTS, CSP (`frame-ancestors`), `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` for static responses. Confirm these headers are present on the deployed domain; Pages `_headers` rules do not automatically decorate Pages Function responses. Configure function-response headers/middleware separately if required. The CSP currently permits the storefront's inline scripts/styles and Google Fonts; test the deployed storefront before tightening it.
+- The repository includes a Cloudflare Pages `_headers` file with HSTS, CSP (`frame-ancestors`), `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` for static responses. The global `functions/_middleware.js` applies HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` to Pages Function responses as well. The CSP currently permits the storefront's inline scripts/styles and Google Fonts; test the deployed storefront before tightening it.
 - Set least-privilege access for R2 and KV, rotate secrets, and monitor provider dashboards and Cloudflare logs.
+
+## Additional release gates (not provided by the payment code)
+
+- The current storefront does not implement a recorded, affirmative consumer consent step for immediate performance of digital content with the associated loss-of-withdrawal-right acknowledgement. Do not enable public paid sales until German/EU consumer-law counsel has approved the required wording and the checkout captures and retains the buyer's explicit consent separately from acceptance of the terms. A legal notice or a generic terms link is not a substitute.
+- The privacy notice and digital-product terms in `index.html` are explicitly marked as drafts/incomplete. Complete and review them against the actual hosting, logging, payment, retention, support and fulfilment processes before live sales.
+- This code does not provide an order ledger, automatic fulfilment email, refunds/disputes processing or reconciliation. Establish documented operational handling and monitoring before accepting live orders.
 
 ## Go-live verification checklist
 
